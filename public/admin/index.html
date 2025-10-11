@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendo - Admin</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-title {
+      color: #666;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .card-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #667eea;
+    }
+
+    .card-subtitle {
+      color: #999;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .tabla {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+    }
+
+    .tabla-titulo {
+      padding: 20px;
+      border-bottom: 2px solid #f0f0f0;
+      font-weight: 600;
+      color: #333;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: #f9f9f9;
+      padding: 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-pendiente {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .badge-atencion {
+      background: #cce5ff;
+      color: #004085;
+    }
+
+    .badge-atendida {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge-disponible {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge-ocupado {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .badge-inactivo {
+      background: #e2e3e5;
+      color: #383d41;
+    }
+
+    .tipo {
+      color: #667eea;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .botones {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-pequeño {
+      padding: 6px 12px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .btn-pequeño:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .btn-refresh {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .btn-refresh:hover {
+      background: #5568d3;
+    }
+
+    .hora-pequeña {
+      color: #999;
+      font-size: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        font-size: 12px;
+      }
+
+      td, th {
+        padding: 8px;
+      }
+    }
+
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📊 Atendo - Dashboard Admin</h1>
+  </header>
+
+  <div class="container">
+    <button class="btn-refresh" onclick="actualizarDatos()">🔄 Actualizar datos</button>
+
+    <!-- Métricas principales -->
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Total de alertas</div>
+        <div class="card-value" id="totalAlertas">0</div>
+        <div class="card-subtitle">En tiempo real</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Alertas atendidas</div>
+        <div class="card-value" id="alertasAtendidas">0</div>
+        <div class="card-subtitle">Completadas</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Alertas pendientes</div>
+        <div class="card-value" id="alertasPendientes">0</div>
+        <div class="card-subtitle">En cola o proceso</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tiempo promedio</div>
+        <div class="card-value" id="tiempoPromedio">0s</div>
+        <div class="card-subtitle">De respuesta</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Satisfacción promedio</div>
+        <div class="card-value" id="satisfaccion">4.5⭐</div>
+        <div class="card-subtitle">De clientes</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Mozos activos</div>
+        <div class="card-value" id="mozosActivos">0</div>
+        <div class="card-subtitle">Disponibles</div>
+      </div>
+    </div>
+
+    <!-- Alertas recientes -->
+    <div class="tabla">
+      <div class="tabla-titulo">📋 Alertas recientes</div>
+      <table id="tablAlertas">
+        <thead>
+          <tr>
+            <th>Mesa</th>
+            <th>Tipo</th>
+            <th>Mozo</th>
+            <th>Estado</th>
+            <th>Creada</th>
+            <th>Tiempo</th>
+          </tr>
+        </thead>
+        <tbody id="bodyAlertas">
+          <tr><td colspan="6" class="empty">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mozos -->
+    <div class="tabla">
+      <div class="tabla-titulo">👥 Estado de mozos</div>
+      <table id="tablMozos">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th>Alertas activas</th>
+            <th>En cola</th>
+            <th>Carga</th>
+          </tr>
+        </thead>
+        <tbody id="bodyMozos">
+          <tr><td colspan="5" class="empty">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    let intervalo = null;
+
+    async function actualizarDatos() {
+      try {
+        // Obtener métricas
+        const respMetricas = await fetch(`${API_URL}/metricas`);
+        const metricas = await respMetricas.json();
+
+        document.getElementById('totalAlertas').textContent = metricas.total_alertas;
+        document.getElementById('alertasAtendidas').textContent = metricas.alertas_atendidas;
+        document.getElementById('alertasPendientes').textContent = metricas.alertas_pendientes;
+        document.getElementById('tiempoPromedio').textContent = metricas.tiempo_promedio_respuesta_seg + 's';
+        document.getElementById('satisfaccion').textContent = metricas.satisfaccion_promedio + '⭐';
+        document.getElementById('mozosActivos').textContent = metricas.mozos_activos;
+
+        // Obtener alertas
+        const respAlertas = await fetch(`${API_URL}/alertas`);
+        const alertas = await respAlertas.json();
+        actualizarTablaAlertas(alertas);
+
+        // Obtener mozos
+        const respMozos = await fetch(`${API_URL}/mozos`);
+        const mozos = await respMozos.json();
+        actualizarTablaMozos(mozos);
+      } catch (error) {
+        console.error('Error:', error);
+      }
+    }
+
+    function actualizarTablaAlertas(alertas) {
+      const tbody = document.getElementById('bodyAlertas');
+
+      if (alertas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">Sin alertas</td></tr>';
+        return;
+      }
+
+      const tiposTexto = {
+        'listo_ordenar': '📝 Listo para ordenar',
+        'consulta': '❓ Consulta',
+        'pedido_adicional': '🍴 Pedido adicional',
+        'pedir_cuenta': '💳 Pedir cuenta',
+        'solicitud_especial': '⚠️ Llamada urgente'
+      };
+
+      const filtradas = alertas.slice(-10).reverse();
+
+      tbody.innerHTML = filtradas.map(a => {
+        const tiempo = new Date(a.creada_en);
+        const ahora = new Date();
+        const diff = Math.floor((ahora - tiempo) / 1000);
+        const minutos = Math.floor(diff / 60);
+
+        let estadoBadge = 'badge-pendiente';
+        if (a.estado === 'en_atencion') estadoBadge = 'badge-atencion';
+        else if (a.estado === 'atendida') estadoBadge = 'badge-atendida';
+
+        return `
+          <tr>
+            <td><strong>#${a.mesa_id.split('-')[1]}</strong></td>
+            <td><span class="tipo">${tiposTexto[a.tipo] || a.tipo}</span></td>
+            <td>${a.mozo_asignado ? a.mozo_asignado : '-'}</td>
+            <td><span class="badge ${estadoBadge}">${a.estado}</span></td>
+            <td><span class="hora-pequeña">${tiempo.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</span></td>
+            <td>${minutos}m</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function actualizarTablaMozos(mozos) {
+      const tbody = document.getElementById('bodyMozos');
+
+      tbody.innerHTML = mozos.map(m => {
+        let estadoBadge = 'badge-disponible';
+        if (m.estado === 'ocupado') estadoBadge = 'badge-ocupado';
+        else if (m.estado === 'inactivo') estadoBadge = 'badge-inactivo';
+
+        const carga = m.alertas_activas > 3 ? '🔴 Alta' : m.alertas_activas > 1 ? '🟡 Media' : '🟢 Baja';
+
+        return `
+          <tr>
+            <td><strong>${m.nombre}</strong></td>
+            <td><span class="badge ${estadoBadge}">${m.estado}</span></td>
+            <td>${m.alertas_activas}</td>
+            <td>${m.cola ? m.cola.length : 0}</td>
+            <td>${carga}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Actualizar cada 3 segundos
+    actualizarDatos();
+    intervalo = setInterval(actualizarDatos, 3000);
+  </script>
+</body>
+</html>

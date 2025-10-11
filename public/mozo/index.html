@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendo - Mozo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .header-subtitle {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .login-panel {
+      background: white;
+      border-radius: 12px;
+      padding: 30px 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .login-panel h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .mozo-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn-mozo {
+      padding: 14px;
+      border: 2px solid #667eea;
+      background: white;
+      color: #667eea;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-mozo:hover {
+      background: #667eea;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .btn-mozo.active {
+      background: #667eea;
+      color: white;
+    }
+
+    .alerta-activa {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+      border-left: 6px solid #667eea;
+      animation: slideIn 0.3s ease-in-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tipo-alerta {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .mesa-numero {
+      font-size: 36px;
+      color: #667eea;
+      font-weight: 700;
+      margin: 10px 0;
+    }
+
+    .detalles {
+      color: #666;
+      font-size: 13px;
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+
+    .tiempo-transcurrido {
+      font-size: 14px;
+      color: #999;
+      margin: 15px 0;
+    }
+
+    .botones-accion {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .btn-accion {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 14px;
+    }
+
+    .btn-aceptar {
+      background: #4caf50;
+      color: white;
+    }
+
+    .btn-aceptar:hover {
+      background: #45a049;
+      transform: translateY(-2px);
+    }
+
+    .btn-atendido {
+      background: #2196f3;
+      color: white;
+    }
+
+    .btn-atendido:hover {
+      background: #0b7dda;
+      transform: translateY(-2px);
+    }
+
+    .cola-contador {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #856404;
+    }
+
+    .sin-alertas {
+      background: white;
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .sin-alertas-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+
+    .sin-alertas h3 {
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .sin-alertas p {
+      color: #999;
+      font-size: 14px;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .header-mozo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .estado-mozo {
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 15px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 14px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .btn-login:hover {
+      background: #5568d3;
+    }
+
+    .error {
+      background: #f44336;
+      color: white;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .success {
+      background: #4caf50;
+      color: white;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-title">🚀 Atendo</div>
+    <div class="header-subtitle">Panel para mozos</div>
+  </header>
+
+  <div class="container">
+    <!-- Panel: Login -->
+    <div id="panelLogin" class="panel active">
+      <div class="login-panel">
+        <h2>Selecciona tu nombre</h2>
+
+        <div id="error" class="error"></div>
+        <div id="success" class="success"></div>
+
+        <div class="mozo-buttons">
+          <button class="btn-mozo" onclick="seleccionarMozo('mozo-1')">👨‍💼 Juan</button>
+          <button class="btn-mozo" onclick="seleccionarMozo('mozo-2')">👩‍💼 María</button>
+          <button class="btn-mozo" onclick="seleccionarMozo('mozo-3')">👨‍💼 Carlos</button>
+        </div>
+
+        <p style="color: #999; font-size: 13px;">o ingresa tu código</p>
+        <input type="text" id="codigoMozo" placeholder="Código de mozo (opcional)">
+        <button class="btn-login" onclick="iniciarSesion()">Iniciar sesión</button>
+      </div>
+    </div>
+
+    <!-- Panel: Alertas -->
+    <div id="panelAlertas" class="panel">
+      <div class="header-mozo">
+        <div>
+          <div style="font-weight: 700; font-size: 16px;" id="nombreMozo">-</div>
+          <div class="estado-mozo" id="estadoMozo">Disponible</div>
+        </div>
+        <button class="btn-mozo" onclick="cerrarSesion()">Salir</button>
+      </div>
+
+      <div id="colaPendiente" class="cola-contador"></div>
+
+      <div id="alertaActiva"></div>
+      <div id="sinAlertas"></div>
+
+      <button class="btn-mozo" style="width: 100%; margin-top: 20px;" onclick="actualizarAlertas()">🔄 Actualizar</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    let mozoSeleccionado = null;
+    let alertas = [];
+    let intervalo = null;
+
+    function mostrarPanel(panelId) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+    }
+
+    function seleccionarMozo(mozo_id) {
+      mozoSeleccionado = mozo_id;
+      document.querySelectorAll('.btn-mozo').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    async function iniciarSesion() {
+      if (!mozoSeleccionado) {
+        mostrarError('Selecciona un mozo');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/mozos`);
+        const mozos = await response.json();
+        const mozo = mozos.find(m => m.id === mozoSeleccionado);
+
+        if (!mozo) {
+          mostrarError('Mozo no encontrado');
+          return;
+        }
+
+        document.getElementById('nombreMozo').textContent = mozo.nombre;
+        mostrarPanel('panelAlertas');
+
+        actualizarAlertas();
+        intervalo = setInterval(actualizarAlertas, 3000);
+      } catch (error) {
+        mostrarError('Error al iniciar sesión');
+      }
+    }
+
+    async function actualizarAlertas() {
+      if (!mozoSeleccionado) return;
+
+      try {
+        const response = await fetch(`${API_URL}/alertas?mozo_id=${mozoSeleccionado}`);
+        alertas = await response.json();
+
+        const activa = alertas.find(a => a.estado === 'en_atencion');
+        const pendientes = alertas.filter(a => a.estado === 'pendiente');
+
+        // Actualizar cola
+        if (pendientes.length > 0) {
+          document.getElementById('colaPendiente').innerHTML = `
+            <strong>📋 ${pendientes.length} solicitud(es) en cola</strong>
+          `;
+        } else {
+          document.getElementById('colaPendiente').innerHTML = '';
+        }
+
+        // Mostrar alerta activa
+        if (activa) {
+          mostrarAlertaActiva(activa);
+        } else if (pendientes.length === 0) {
+          document.getElementById('alertaActiva').innerHTML = '';
+          document.getElementById('sinAlertas').innerHTML = `
+            <div class="sin-alertas">
+              <div class="sin-alertas-icon">✨</div>
+              <h3>Sin alertas</h3>
+              <p>Estás al día. ¡Descansa un poco!</p>
+            </div>
+          `;
+        } else {
+          document.getElementById('alertaActiva').innerHTML = '';
+          document.getElementById('sinAlertas').innerHTML = '';
+        }
+      } catch (error) {
+        mostrarError('Error al obtener alertas');
+      }
+    }
+
+    function mostrarAlertaActiva(alerta) {
+      const tiposTexto = {
+        'listo_ordenar': '📝 Listos para ordenar',
+        'consulta': '❓ Consulta',
+        'pedido_adicional': '🍴 Pedido adicional',
+        'pedir_cuenta': '💳 Pedir cuenta',
+        'solicitud_especial': '⚠️ Llamada urgente'
+      };
+
+      const tiempo = new Date(alerta.creada_en);
+      const ahora = new Date();
+      const diff = Math.floor((ahora - tiempo) / 1000);
+      const minutos = Math.floor(diff / 60);
+      const segundos = diff % 60;
+
+      document.getElementById('sinAlertas').innerHTML = '';
+      document.getElementById('alertaActiva').innerHTML = `
+        <div class="alerta-activa">
+          <span class="tipo-alerta">${tiposTexto[alerta.tipo] || alerta.tipo}</span>
+          <div class="mesa-numero">Mesa ${alerta.mesa_id.split('-')[1]}</div>
+          <div class="tiempo-transcurrido">
+            ⏱️ Hace ${minutos}m ${segundos}s
+          </div>
+          <div class="botones-accion">
+            <button class="btn-accion btn-aceptar" onclick="aceptarAlerta('${alerta.id}')">
+              ✅ Aceptar
+            </button>
+            <button class="btn-accion btn-atendido" onclick="marcarAtendido('${alerta.id}')">
+              ✓ Atendido
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function aceptarAlerta(alertaId) {
+      try {
+        await fetch(`${API_URL}/alertas/${alertaId}/aceptar`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        mostrarExito('✅ Alerta aceptada');
+        actualizarAlertas();
+      } catch (error) {
+        mostrarError('Error al aceptar');
+      }
+    }
+
+    async function marcarAtendido(alertaId) {
+      try {
+        await fetch(`${API_URL}/alertas/${alertaId}/atendido`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        mostrarExito('✓ Alerta marcada como atendida');
+        actualizarAlertas();
+      } catch (error) {
+        mostrarError('Error al marcar atendido');
+      }
+    }
+
+    function cerrarSesion() {
+      clearInterval(intervalo);
+      mozoSeleccionado = null;
+      mostrarPanel('panelLogin');
+      document.querySelectorAll('.btn-mozo').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function mostrarError(mensaje) {
+      const div = document.getElementById('error');
+      div.textContent = mensaje;
+      div.style.display = 'block';
+      setTimeout(() => { div.style.display = 'none'; }, 3000);
+    }
+
+    function mostrarExito(mensaje) {
+      const div = document.getElementById('success');
+      div.textContent = mensaje;
+      div.style.display = 'block';
+      setTimeout(() => { div.style.display = 'none'; }, 3000);
+    }
+  </script>
+</body>
+</html>
