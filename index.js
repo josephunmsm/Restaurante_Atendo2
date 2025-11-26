@@ -3147,7 +3147,7 @@ app.post('/api/anfitrion/iniciar-sesion', (req, res) => {
 // INICIAR SERVIDOR
 // =====================================================
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 
 // ✅ PASO 1: Inicializar base de datos
 database.initDatabase();
