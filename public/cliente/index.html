@@ -569,6 +569,9 @@
             <div class="estado-tiempo" id="estadoTiempo"></div>
           </div>
         </div>
+        <button class="btn-cancelar-alerta" id="btnCancelarAlerta" onclick="mostrarModalCancelar()">
+          Cancelar solicitud
+        </button>
       </div>
 
       <div class="botones-grid">
@@ -580,6 +583,19 @@
         <button class="btn-action" onclick="mostrarEncuesta()"><div class="btn-action-emoji">⭐</div><div>Dejar encuesta</div></button>
       </div>
       <button onclick="salir()">Salir</button>
+    </div>
+
+    <!-- Modal de confirmación para cancelar alerta -->
+    <div id="modalCancelar" class="modal-overlay" style="display: none;">
+      <div class="modal-container">
+        <div class="modal-icono">⚠️</div>
+        <h3 class="modal-titulo">¿Cancelar solicitud?</h3>
+        <p class="modal-mensaje">Si cancelas, deberás volver a llamar al mozo si lo necesitas.</p>
+        <div class="modal-botones">
+          <button class="modal-btn modal-btn-cancelar" onclick="cerrarModalCancelar()">No, volver</button>
+          <button class="modal-btn modal-btn-confirmar" onclick="confirmarCancelarAlerta()">Sí, cancelar</button>
+        </div>
+      </div>
     </div>
 
     <!-- Panel de Encuesta -->
@@ -1315,6 +1331,80 @@
         intervaloTiempoCliente = null;
       }
       alertaClienteActual = null;
+    }
+
+    // =====================================================
+    // FUNCIONES PARA CANCELAR ALERTA
+    // =====================================================
+
+    function mostrarModalCancelar() {
+      const modal = document.getElementById('modalCancelar');
+      modal.style.display = 'flex';
+      setTimeout(() => {
+        modal.classList.add('visible');
+      }, 10);
+    }
+
+    function cerrarModalCancelar() {
+      const modal = document.getElementById('modalCancelar');
+      modal.classList.remove('visible');
+      setTimeout(() => {
+        modal.style.display = 'none';
+      }, 300);
+    }
+
+    async function confirmarCancelarAlerta() {
+      if (!alertaClienteActual || !sesionActual) {
+        cerrarModalCancelar();
+        return;
+      }
+
+      const btnConfirmar = document.querySelector('.modal-btn-confirmar');
+      btnConfirmar.disabled = true;
+      btnConfirmar.textContent = 'Cancelando...';
+
+      try {
+        const response = await fetch(`${API_URL}/alertas/${alertaClienteActual.id}/cancelar-cliente`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sesion_id: sesionActual.id
+          })
+        });
+
+        if (response.ok) {
+          cerrarModalCancelar();
+          
+          // Ocultar panel de estado
+          const panelEstado = document.getElementById('estadoAlerta');
+          panelEstado.style.display = 'none';
+          panelEstado.classList.remove('visible');
+
+          // Ocultar banner de demora
+          const bannerDemora = document.getElementById('bannerDemora');
+          if (bannerDemora) {
+            bannerDemora.style.display = 'none';
+          }
+
+          // Detener contador
+          detenerContadorTiempoCliente();
+
+          // Mostrar mensaje de éxito
+          const msg = document.getElementById('estadoMensaje');
+          msg.innerHTML = '<div class="success">✅ Solicitud cancelada</div>';
+          setTimeout(() => { msg.innerHTML = ''; }, 3000);
+
+        } else {
+          const data = await response.json();
+          alert(data.error || 'Error al cancelar');
+        }
+      } catch (error) {
+        console.error('Error al cancelar alerta:', error);
+        alert('Error de conexión');
+      } finally {
+        btnConfirmar.disabled = false;
+        btnConfirmar.textContent = 'Sí, cancelar';
+      }
     }
   </script>
 

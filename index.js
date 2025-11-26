@@ -2512,6 +2512,104 @@ app.put('/api/alertas/:id/reasignar', (req, res) => {
 });
 
 // =====================================================
+// CANCELAR ALERTA (CLIENTE)
+// =====================================================
+
+app.put('/api/alertas/:id/cancelar-cliente', (req, res) => {
+  const { sesion_id } = req.body;
+  const alerta = state.alertas.find(a => a.id === req.params.id);
+  
+  if (!alerta) {
+    return res.status(404).json({ error: 'Alerta no encontrada' });
+  }
+
+  // Verificar que la alerta pertenece a la sesión del cliente (seguridad)
+  if (alerta.sesion_id !== sesion_id) {
+    return res.status(403).json({ error: 'No autorizado para cancelar esta alerta' });
+  }
+
+  // Verificar que la alerta aún puede ser cancelada
+  if (alerta.estado === 'atendida' || alerta.estado === 'cancelada') {
+    return res.status(400).json({ error: 'Esta alerta ya fue procesada' });
+  }
+
+  console.log(`\n❌ ALERTA CANCELADA POR CLIENTE:`);
+  console.log(`   Alerta: ${alerta.id}`);
+  console.log(`   Mesa: ${indices.mesasPorId.get(alerta.mesa_id)?.numero || '?'}`);
+  console.log(`   Estado anterior: ${alerta.estado}`);
+
+  const mozoAsignado = indices.mozosPorId.get(alerta.mozo_asignado);
+  const estadoAnterior = alerta.estado;
+
+  // Actualizar estado de la alerta
+  alerta.estado = 'cancelada';
+  alerta.cancelada_en = new Date();
+  alerta.cancelada_por = 'cliente';
+
+  // Persistir en SQLite
+  database.alertas.actualizar(alerta.id, {
+    estado: 'cancelada',
+    cancelada_en: alerta.cancelada_en
+  });
+
+  // Actualizar contador del mozo si la alerta estaba activa
+  if (mozoAsignado && (estadoAnterior === 'en_atencion' || estadoAnterior === 'aceptada')) {
+    if (mozoAsignado.alertas_activas > 0) {
+      mozoAsignado.alertas_activas -= 1;
+      database.mozos.actualizar(mozoAsignado.id, { alertas_activas: mozoAsignado.alertas_activas });
+      console.log(`   Mozo ${mozoAsignado.nombre}: alertas_activas ${mozoAsignado.alertas_activas + 1} → ${mozoAsignado.alertas_activas}`);
+    }
+
+    // Activar siguiente alerta pendiente del mozo
+    if (mozoAsignado.alertas_activas === 0) {
+      const siguienteAlerta = state.alertas.find(a => 
+        a.mozo_asignado === mozoAsignado.id && 
+        a.estado === 'pendiente'
+      );
+
+      if (siguienteAlerta) {
+        siguienteAlerta.estado = 'en_atencion';
+        mozoAsignado.alertas_activas = 1;
+        database.alertas.actualizar(siguienteAlerta.id, { estado: 'en_atencion' });
+        database.mozos.actualizar(mozoAsignado.id, { alertas_activas: 1 });
+        
+        console.log(`   ✅ Siguiente alerta activada: Mesa ${indices.mesasPorId.get(siguienteAlerta.mesa_id)?.numero || '?'}`);
+
+        notificarMozo(mozoAsignado.id, 'alerta_actualizada', enrichAlertaConMozo(siguienteAlerta));
+        notificarCliente(siguienteAlerta.mesa_id, 'alerta_actualizada', enrichAlertaConMozo(siguienteAlerta));
+      }
+    }
+  }
+
+  // Notificar al mozo que la alerta fue cancelada
+  if (mozoAsignado) {
+    const alertasMozo = state.alertas.filter(a => 
+      a.mozo_asignado === mozoAsignado.id && 
+      (a.estado === 'pendiente' || a.estado === 'en_atencion' || a.estado === 'aceptada')
+    ).map(enrichAlertaConMozo);
+
+    notificarMozo(mozoAsignado.id, 'alerta_cancelada', { 
+      alerta_id: alerta.id,
+      mesa_numero: indices.mesasPorId.get(alerta.mesa_id)?.numero || '?'
+    });
+    notificarMozo(mozoAsignado.id, 'alertas_actualizadas', alertasMozo);
+  }
+
+  // Notificar al cliente
+  notificarCliente(alerta.mesa_id, 'alerta_cancelada', { alerta_id: alerta.id });
+
+  // Notificar admins
+  notificarAdmins('alerta_cancelada', enrichAlertaConMozo(alerta));
+
+  console.log(`✅ Alerta cancelada y guardada en SQLite\n`);
+
+  res.json({ 
+    success: true, 
+    mensaje: 'Solicitud cancelada correctamente' 
+  });
+});
+
+// =====================================================
 // ENDPOINTS DE ENCUESTAS
 // =====================================================
 
