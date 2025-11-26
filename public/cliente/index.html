@@ -4,301 +4,585 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Atendo - Cliente</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
 
+  <!-- NUEVO: WebSocket libraries -->
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script src="/atendo-ws.js"></script>
+  <!-- Archivos compartidos -->
+  <link rel="stylesheet" href="/public/css/atendo-common.css">
+
+  <style>
+        
+    /* Estilos específicos de Cliente */
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 20px;
-    }
+      overflow-x: hidden;
+    }    
 
     .container {
-      background: white;
-      border-radius: 16px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 2px solid var(--border-glass);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
       max-width: 500px;
       width: 100%;
       padding: 40px 30px;
       text-align: center;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.5s ease-out;
     }
-
-    .logo {
-      font-size: 48px;
-      margin-bottom: 20px;
-    }
-
+    
     h1 {
-      color: #333;
-      font-size: 28px;
-      margin-bottom: 10px;
+      color: var(--text-primary);
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    h2 {
+      color: var(--text-primary);
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-bottom: 24px;
+      font-weight: 600;
     }
 
     .subtitle {
-      color: #666;
-      font-size: 14px;
-      margin-bottom: 30px;
-    }
-
-    .input-group {
-      margin-bottom: 20px;
-    }
-
-    input {
-      width: 100%;
-      padding: 14px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
+      color: var(--text-secondary);
       font-size: 16px;
-      transition: border-color 0.3s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #667eea;
-    }
-
-    .button-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
       margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 16px 20px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-radius: 16px;
+      font-size: 16px;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(10px);
+      color: var(--text-primary);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.8;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
     }
 
     button {
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-
-    .btn-primary {
-      background: #667eea;
+      width: 100%;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: white;
-      grid-column: 1 / -1;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+      font-family: inherit;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+      position: relative;
+      overflow: hidden;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
-    .btn-primary:hover {
-      background: #5568d3;
-      transform: translateY(-2px);
-      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    button + button {
+      margin-top: 12px;
     }
 
     .btn-secondary {
-      background: #f0f0f0;
-      color: #333;
+      margin-top: 16px;
+      background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      box-shadow: 0 4px 15px rgba(107, 114, 128, 0.3);
     }
 
     .btn-secondary:hover {
-      background: #e0e0e0;
+      box-shadow: 0 8px 25px rgba(107, 114, 128, 0.4);
     }
 
-    .panel {
-      display: none;
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.5s;
     }
 
-    .panel.active {
-      display: block;
-      animation: slideIn 0.3s ease-in-out;
+    button:hover::before {
+      left: 100%;
     }
 
-    @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
     }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.3s ease-out; }
 
     .mesa-info {
-      background: #f5f5f5;
-      padding: 15px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      text-align: left;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(124, 58, 237, 0.15) 100%);
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      border: 2px solid rgba(37, 99, 235, 0.3);
     }
 
     .mesa-info p {
-      color: #666;
-      font-size: 13px;
-      margin: 5px 0;
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e40af;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
 
-    .mesa-numero {
-      font-size: 32px;
-      color: #667eea;
+    .sesion-info {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.15) 0%, rgba(4, 120, 87, 0.15) 100%);
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      border-left: 4px solid var(--success);
+      font-size: 15px;
       font-weight: 700;
+      color: #064e3b;
+      text-align: left;
     }
+
+    .banner-demora {
+      background: linear-gradient(135deg, var(--warning) 0%, var(--warning-dark) 100%);
+      color: white;
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(234, 88, 12, 0.4);
+      animation: pulse 2s infinite;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .banner-demora-icono {
+      font-size: 18px;
+      margin-right: 8px;
+    }    
 
     .botones-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
     }
 
     .btn-action {
-      padding: 20px;
-      border: 2px solid #e0e0e0;
-      background: white;
-      border-radius: 8px;
+      padding: 24px 16px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
       cursor: pointer;
-      transition: all 0.3s;
-      font-weight: 600;
-      font-size: 13px;
-      color: #333;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      min-height: 120px;
     }
 
     .btn-action:hover {
-      border-color: #667eea;
-      background: #f9f9f9;
-      transform: translateY(-3px);
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.7);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
     }
 
-    .btn-action.active {
-      background: #667eea;
+    .btn-action:active {
+      transform: translateY(-2px);
+    }
+
+    .btn-action-emoji {
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .estado-alerta {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      border-left: 4px solid var(--primary);
+      animation: slideIn 0.3s ease-out;
+      display: none;
+    }
+
+    .estado-alerta.visible {
+      display: block;
+    }    
+
+    .estado-alerta-titulo {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+    }
+
+    .estado-alerta-contenido {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .estado-badge {
+      font-size: 42px;
+      flex-shrink: 0;
+      animation: bounce-badge 2s infinite ease-in-out;
+    }
+
+    /* 🆕 NUEVO: Badge animado */
+    @keyframes bounce-badge {
+      0%, 100% { 
+        transform: translateY(0) scale(1); 
+      }
+      50% { 
+        transform: translateY(-8px) scale(1.1); 
+      }
+    }
+
+    /* Detener animación cuando está aceptada */
+    .estado-aceptada .estado-badge {
+      animation: none;
+    }
+
+    .estado-texto {
+      flex: 1;
+    }
+
+    .estado-principal {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .estado-secundario {
+      font-size: 15px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .estado-tiempo {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 4px 12px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    .estado-pendiente {
+      border-left-color: var(--warning);
+      background: rgba(234, 88, 12, 0.05);
+    }
+
+    .estado-atencion {
+      border-left-color: var(--info);
+      background: rgba(6, 182, 212, 0.05);
+    }
+
+    .estado-aceptada {
+      border-left-color: var(--success);
+      background: rgba(5, 150, 105, 0.05);
+    }
+
+    .success {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
       color: white;
-      border-color: #667eea;
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin: 16px 0;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
     }
 
-    .icon {
-      font-size: 24px;
-      margin-bottom: 8px;
+    .error {
+      background: linear-gradient(135deg, var(--error) 0%, var(--error-dark) 100%);
+      color: white;
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin: 16px 0;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .warning {
+      background: linear-gradient(135deg, var(--warning) 0%, var(--warning-dark) 100%);
+      color: white;
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin: 16px 0;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(234, 88, 12, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .contador-regresiva {
+      font-size: 72px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 24px 0;
+      text-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+    }
+
+    .botones-opciones {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn-opcion {
+      width: 100%;
+      padding: 20px 24px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text-primary);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn-opcion:hover {
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.7);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-opcion.primary {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+      color: white;
+      border-color: var(--success);
+      box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-opcion.primary:hover {
+      box-shadow: 0 8px 25px rgba(5, 150, 105, 0.5);
     }
 
     .encuesta-group {
-      margin-bottom: 20px;
+      margin-bottom: 24px;
       text-align: left;
     }
 
     .encuesta-label {
-      font-size: 13px;
-      color: #666;
-      margin-bottom: 10px;
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 12px;
       display: block;
+      font-weight: 700;
     }
 
     .estrellas {
       display: flex;
-      gap: 8px;
+      gap: 12px;
       justify-content: center;
+      margin: 16px 0;
     }
 
     .estrella {
-      font-size: 24px;
+      font-size: 36px;
       cursor: pointer;
-      transition: transform 0.2s;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0.3;
+      filter: grayscale(1);
     }
 
     .estrella:hover {
       transform: scale(1.2);
+      opacity: 0.7;
+      filter: grayscale(0);
     }
 
     .estrella.active {
-      color: #ffc107;
+      color: #fbbf24;
+      opacity: 1;
+      filter: grayscale(0);
+      animation: star 0.3s ease-out;
+    }
+
+    @keyframes star {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
     }
 
     textarea {
-      width: 100%;
-      padding: 10px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 13px;
       resize: vertical;
-      min-height: 80px;
+      min-height: 100px;
     }
 
-    .success {
-      background: #4caf50;
-      color: white;
-      padding: 15px;
-      border-radius: 8px;
-      margin: 20px 0;
-      animation: slideIn 0.3s ease-in-out;
-    }
-
-    .error {
-      background: #f44336;
-      color: white;
-      padding: 15px;
-      border-radius: 8px;
-      margin: 20px 0;
+    @media (max-width: 480px) {
+      .container { padding: 32px 24px; }
+      h1 { font-size: 28px; }
+      .botones-grid { gap: 12px; }
+      .btn-action { min-height: 100px; padding: 20px 12px; }
+      .btn-action-emoji { font-size: 32px; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Panel: Acceso -->
+    <!-- Panel de Acceso -->
     <div id="panelAcceso" class="panel active">
-      <div class="logo">🍽️</div>
-      <h1>Atendo</h1>
-      <p class="subtitle">Sistema de atención al cliente</p>
-
-      <div class="input-group">
-        <input type="text" id="codigoMesa" placeholder="Ingresa código de mesa (ej: M001)" maxlength="10">
-      </div>
-
-      <button class="btn-primary" onclick="accederMesa()">Acceder a mi mesa</button>
-
-      <p class="subtitle" style="margin-top: 20px; color: #999;">o escanea el QR en tu mesa</p>
+      <h1>🍽️ Atendo</h1>
+      <p style="margin-bottom: 20px;">Sistema de atención al cliente</p>
+      <input type="text" id="codigoMesa" placeholder="Código de mesa (M001, M002, M003, M004)" maxlength="10">
+      <button onclick="verificarMesa()">Continuar</button>
     </div>
 
-    <!-- Panel: Servicio -->
+    <!-- Panel de Nombre (primer comensal) -->
+    <div id="panelNombre" class="panel">
+      <h1>🍽️ Atendo</h1>
+      <p style="margin-bottom: 20px;">¿Cuál es tu nombre?</p>
+      <input type="text" id="nombreComensal" placeholder="Ingresa tu nombre" maxlength="30">
+      <button onclick="abrirSesion()">Abrir mesa</button>
+      <button onclick="volverAcceso()" class="btn-secondary">Volver</button>
+    </div>
+
+    <!-- Panel de Opción (siguientes comensales) -->
+    <div id="panelOpcion" class="panel">
+      <h1>🍽️ Atendo</h1>
+      <div id="sesionActivaInfo" style="background: linear-gradient(135deg, rgba(5, 150, 105, 0.15) 0%, rgba(4, 120, 87, 0.15) 100%); padding: 20px; border-radius: 16px; border-left: 4px solid var(--success); margin-bottom: 24px;">
+        <p style="color: #064e3b; font-weight: 700; margin-bottom: 8px; font-size: 15px;">✅ Mesa abierta por:</p>
+        <p style="color: #064e3b; font-size: 20px; font-weight: 700;" id="nombrePrincipal">-</p>
+      </div>
+      <div class="botones-opciones">
+        <button class="btn-opcion primary" onclick="mostrarPanelIncorporar()">✅ Vienes con ellos</button>
+        <button class="btn-opcion" onclick="mostrarPanelNombre()">🆕 Abrir nueva mesa</button>
+      </div>
+    </div>
+
+    <!-- Panel para incorporarse -->
+    <div id="panelIncorporar" class="panel">
+      <h1>🍽️ Atendo</h1>
+      <p class="subtitle">¿Cuál es tu nombre?</p>
+      <div style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(124, 58, 237, 0.15) 100%); padding: 16px; border-radius: 16px; margin-bottom: 20px; border-left: 4px solid var(--info);">
+        <p style="color: var(--text-secondary); font-size: 14px; font-weight: 700;">Te unirás a la mesa de:</p>
+        <p style="color: var(--primary); font-size: 18px; font-weight: 700; margin-top: 4px;" id="nombrePrincipalIncorporar">-</p>
+      </div>
+      <input type="text" id="nombreComensalIncorporar" placeholder="Ingresa tu nombre" maxlength="30">
+      <button onclick="incorporarseSesion()">Unirse a la mesa</button>
+      <button class="btn-secondary" onclick="volverOpcion()">Volver</button>
+    </div>
+
+    <!-- Panel de Cierre (confirmación) -->
+    <div id="panelCierre" class="panel">
+      <h1>⚠️ Nueva sesión iniciada</h1>
+      <p style="margin-bottom: 20px;">Un nuevo comensal ha abierto sesión.</p>
+      <p style="margin-bottom: 20px; font-weight: 700;">Tu sesión se cerrará en:</p>
+      <div class="contador-regresiva" id="contadorCierre">5</div>
+      <p style="color: var(--text-secondary); font-size: 12px;">Vuelve a acceder para continuar</p>
+    </div>
+
+    <!-- Panel de Servicio -->
     <div id="panelServicio" class="panel">
       <div class="mesa-info">
-        <p>Mesa</p>
-        <div class="mesa-numero" id="numeroMesa">-</div>
-        <p id="zonaMesa">-</p>
+        <p>Mesa: <strong id="numeroMesa">-</strong></p>
       </div>
-
+      <div class="sesion-info" id="sesionInfoServicio">
+        ✅ Sesión activa
+      </div>
       <div id="estadoMensaje"></div>
 
-      <div class="botones-grid">
-        <button class="btn-action" onclick="crearAlerta('listo_ordenar')">
-          <div class="icon">📝</div>
-          Listos para ordenar
-        </button>
-        <button class="btn-action" onclick="crearAlerta('consulta')">
-          <div class="icon">❓</div>
-          Consulta
-        </button>
-        <button class="btn-action" onclick="crearAlerta('pedido_adicional')">
-          <div class="icon">🍴</div>
-          Pedido adicional
-        </button>
-        <button class="btn-action" onclick="crearAlerta('pedir_cuenta')">
-          <div class="icon">💳</div>
-          Pedir cuenta
-        </button>
-        <button class="btn-action" onclick="crearAlerta('solicitud_especial')">
-          <div class="icon">⚠️</div>
-          Llamar mozo
-        </button>
-        <button class="btn-action" onclick="mostrarEncuesta()">
-          <div class="icon">⭐</div>
-          Encuesta
-        </button>
+      <!-- Banner de demora -->
+      <div id="bannerDemora" style="display: none;"></div>
+
+      <!-- Estado de alerta en tiempo real -->
+      <div id="estadoAlerta" class="estado-alerta" style="display: none;">
+        <div class="estado-alerta-titulo">📋 Estado de tu solicitud</div>
+        <div class="estado-alerta-contenido">
+          <div class="estado-badge" id="estadoBadge">🔵</div>
+          <div class="estado-texto">
+            <div class="estado-principal" id="estadoPrincipal">-</div>
+            <div class="estado-secundario" id="estadoSecundario">-</div>
+            <div class="estado-tiempo" id="estadoTiempo"></div>
+          </div>
+        </div>
       </div>
 
-      <button class="btn-secondary" style="width: 100%;" onclick="salir()">Salir</button>
+      <div class="botones-grid">
+        <button class="btn-action" onclick="crearAlerta('consulta')"><div class="btn-action-emoji">📖</div><div>Pedir la carta</div></button>
+        <button class="btn-action" onclick="crearAlerta('listo_ordenar')"><div class="btn-action-emoji">📋</div><div>Listos para ordenar</div></button>
+        <button class="btn-action" onclick="crearAlerta('pedido_adicional')"><div class="btn-action-emoji">🍴</div><div>Pedido adicional</div></button>
+        <button class="btn-action" onclick="crearAlerta('solicitud_especial')"><div class="btn-action-emoji">⚠️</div><div>Llamar al mozo</div></button>
+        <button class="btn-action" onclick="crearAlerta('pedir_cuenta')"><div class="btn-action-emoji">💳</div><div>Pedir la cuenta</div></button>
+        <button class="btn-action" onclick="mostrarEncuesta()"><div class="btn-action-emoji">⭐</div><div>Dejar encuesta</div></button>
+      </div>
+      <button onclick="salir()">Salir</button>
     </div>
 
-    <!-- Panel: Encuesta -->
+    <!-- Panel de Encuesta -->
     <div id="panelEncuesta" class="panel">
       <h2 style="margin-bottom: 20px;">¿Cómo fue tu experiencia?</h2>
 
@@ -329,75 +613,391 @@
         <textarea id="comentarios" placeholder="Cuéntanos tu experiencia..."></textarea>
       </div>
 
-      <button class="btn-primary" onclick="enviarEncuesta()">Enviar encuesta</button>
-      <button class="btn-secondary" style="width: 100%; margin-top: 10px;" onclick="volverServicio()">Volver</button>
+      <button onclick="enviarEncuesta()">Enviar encuesta</button>
+      <button onclick="volverServicio()" class="btn-secondary">Volver</button>
     </div>
   </div>
 
   <script>
+    const API_URL = window.location.origin + '/api';
     let mesaActual = null;
+    let sesionActual = null;
     let calificaciones = { atencion: 0, platos: 0 };
-    const API_URL = 'http://localhost:3000/api';
+
+    let ws = null;
+    let usandoWebSocket = true;
+    let pollingFallback = null;
+
+    // Variables para actualización de tiempo
+    let alertaClienteActual = null;
+    let intervaloTiempoCliente = null;
+
+    // ✅ NUEVO: Auto-llenar código de mesa desde URL
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const mesaParam = urlParams.get('mesa');
+
+      if (mesaParam) {
+        const inputCodigo = document.getElementById('codigoMesa');
+        if (inputCodigo) {
+          inputCodigo.value = mesaParam.toUpperCase();
+          // Opcional: verificar automáticamente
+          // verificarMesa();
+        }
+      }
+    });
+
+    // ===== ÚNICO CAMBIO: WEBSOCKET CORREGIDO =====
+    function inicializarWebSocket() {
+      try {
+        ws = new AtendoClienteWS(API_URL);
+
+        ws.on('connected', () => {
+          console.log('✅ WebSocket conectado exitosamente');
+          usandoWebSocket = true;
+
+          if (mesaActual && sesionActual) {
+            ws.registrarCliente(mesaActual.mesa_id, sesionActual.id);
+          }
+
+          if (ws.socket) {
+            ws.socket.on('registro_confirmado', (data) => {
+              console.log('✅ Backend confirmó registro:', data);
+            });
+
+            // CAMBIO: Capturar TODOS los eventos y procesarlos aquí
+            ws.socket.onAny(async (eventName, ...args) => {
+              console.log(`📨 Evento: "${eventName}"`, args);
+
+              const data = args[0];
+
+              // ✅ CORREGIDO: Al recibir CUALQUIER evento de alerta, consultar TODAS las alertas
+              if (eventName === 'alerta_creada' || 
+                  eventName === 'alerta_actualizada' || 
+                  eventName === 'alerta_atendida' || 
+                  eventName === 'alerta_cancelada') {
+
+                console.log('🔄 Evento de alerta detectado, consultando estado actual...');
+                await actualizarEstadoAlertasCliente();
+              }
+            });
+          }
+        });
+
+        ws.on('connection_failed', () => {
+          console.warn('⚠️ WebSocket falló, usando polling');
+          usandoWebSocket = false;
+          iniciarPollingFallback();
+        });
+
+        ws.connect();
+
+      } catch (error) {
+        console.error('❌ Error inicializando WebSocket:', error);
+        iniciarPollingFallback();
+      }
+    }
+
+    // ✅ NUEVA FUNCIÓN: Consultar y mostrar solo la alerta MÁS ANTIGUA
+    async function actualizarEstadoAlertasCliente() {
+      if (!mesaActual || !sesionActual) {
+        console.log('⚠️ No hay mesa o sesión activa');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/alertas/mesa/${mesaActual.mesa_id}`);
+        const alertas = await response.json();
+
+        console.log('📋 Todas las alertas de la mesa:', alertas);
+
+        // Filtrar solo alertas activas de esta sesión
+        const alertasFiltradas = alertas.filter(a => 
+          a.sesion_id === sesionActual.id && 
+          (a.estado === 'pendiente' || a.estado === 'en_atencion' || a.estado === 'aceptada')
+        );
+
+        console.log('✅ Alertas filtradas (activas de esta sesión):', alertasFiltradas);
+
+        // Ordenar por fecha de creación (más antigua primero) y tomar la primera
+        const alertaActual = alertasFiltradas
+          .sort((a, b) => new Date(a.creada_en) - new Date(b.creada_en))[0];
+
+        console.log('👁️ Alerta a mostrar (más antigua):', alertaActual);
+
+        const panelEstado = document.getElementById('estadoAlerta');
+
+        if (alertaActual) {
+          mostrarEstadoAlerta(alertaActual);
+          panelEstado.style.display = 'block';
+          panelEstado.classList.add('visible');
+        } else {
+          // No hay alertas activas
+          detenerContadorTiempoCliente();
+          panelEstado.style.display = 'none';
+          panelEstado.classList.remove('visible');
+          const bannerDemora = document.getElementById('bannerDemora');
+          if (bannerDemora) {
+            bannerDemora.style.display = 'none';
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error al actualizar estado de alertas:', error);
+      }
+    }
+
+    function iniciarPollingFallback() {
+      if (!mesaActual || !sesionActual) return;
+
+      console.log('📡 Iniciando polling de respaldo...');
+
+      pollingFallback = setInterval(() => {
+        actualizarEstadoAlertasCliente();
+      }, 3000);
+    }
+
+    function detenerPolling() {
+      if (pollingFallback) {
+        clearInterval(pollingFallback);
+        pollingFallback = null;
+        console.log('🛑 Polling fallback detenido');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      inicializarWebSocket();
+    });
 
     function mostrarPanel(panelId) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.getElementById(panelId).classList.add('active');
     }
 
-    async function accederMesa() {
-      const codigo = document.getElementById('codigoMesa').value.toUpperCase();
-      if (!codigo) {
-        alert('Ingresa el código de tu mesa');
-        return;
+    // ✅ NUEVO: WebSocket para detectar sesiones creadas mientras el usuario está eligiendo
+    let wsVerificacion = null;
+
+    function inicializarWebSocketVerificacion() {
+      if (wsVerificacion) return; // Ya está conectado
+
+      try {
+        wsVerificacion = io(window.location.origin, {
+          transports: ['websocket', 'polling'],
+          reconnection: true
+        });
+
+        wsVerificacion.on('connect', () => {
+          console.log('🔍 WebSocket de verificación conectado');
+        });
+
+        // Escuchar evento de nueva sesión
+        wsVerificacion.on('sesion_creada', (data) => {
+          // Solo reaccionar si es de nuestra mesa
+          if (mesaActual && data.mesa_id === mesaActual.mesa_id) {
+            console.log('⚠️ Alguien más creó una sesión en esta mesa');
+
+            // Actualizar mesaActual con la nueva sesión
+            mesaActual.sesion_activa = {
+              id: data.id,
+              nombre_comensal_principal: data.nombre_comensal_principal,
+              comensales_incorporados: data.comensales_incorporados || []
+            };
+
+            // Mostrar opciones de incorporarse
+            document.getElementById('nombrePrincipal').textContent = data.nombre_comensal_principal;
+            mostrarPanel('panelOpcion');
+
+            // Mostrar mensaje informativo
+            alert(`ℹ️ ${data.nombre_comensal_principal} acaba de abrir esta mesa. ¿Deseas unirte?`);
+          }
+        });
+
+        wsVerificacion.on('disconnect', () => {
+          console.log('❌ WebSocket de verificación desconectado');
+        });
+
+      } catch (error) {
+        console.error('Error en WebSocket de verificación:', error);
       }
+    }
+
+    function desconectarWebSocketVerificacion() {
+      if (wsVerificacion) {
+        wsVerificacion.disconnect();
+        wsVerificacion = null;
+        console.log('🔌 WebSocket de verificación desconectado manualmente');
+      }
+    }
+
+    async function verificarMesa() {
+      const codigo = document.getElementById('codigoMesa').value.toUpperCase();
+      if (!codigo) { alert('Ingresa el código'); return; }
 
       try {
         const response = await fetch(`${API_URL}/mesa/${codigo}`);
         if (!response.ok) throw new Error('Mesa no encontrada');
-
         const mesa = await response.json();
         mesaActual = mesa;
 
-        document.getElementById('numeroMesa').textContent = mesa.numero;
-        document.getElementById('zonaMesa').textContent = `Zona: ${mesa.zona}`;
+        // ✅ NUEVO: Conectar WebSocket para detectar cambios
+        inicializarWebSocketVerificacion();
 
-        mostrarPanel('panelServicio');
+        if (mesa.sesion_activa) {
+          document.getElementById('nombrePrincipal').textContent = mesa.sesion_activa.nombre_comensal_principal;
+          mostrarPanel('panelOpcion');
+        } else {
+          mostrarPanel('panelNombre');
+        }
       } catch (error) {
         alert('Error: ' + error.message);
       }
     }
 
-    async function crearAlerta(tipo) {
-      if (!mesaActual) return;
+    function mostrarPanelIncorporar() {
+      document.getElementById('nombrePrincipalIncorporar').textContent = mesaActual.sesion_activa.nombre_comensal_principal;
+      mostrarPanel('panelIncorporar');
+    }
 
+    function volverOpcion() {
+      mostrarPanel('panelOpcion');
+      document.getElementById('nombreComensalIncorporar').value = '';
+    }
+
+    function mostrarPanelNombre() {
+      mostrarPanel('panelNombre');
+    }
+
+    async function abrirSesion() {
+      // ✅ NUEVO: Desconectar WebSocket de verificación
+      desconectarWebSocketVerificacion();
+      
+      const nombre = document.getElementById('nombreComensal').value.trim();
+
+      if (!nombre) {
+        alert('Por favor ingresa tu nombre');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/sesiones/crear`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mesa_id: mesaActual.mesa_id,
+            nombre_comensal: nombre
+          })
+        });
+
+        if (response.ok) {
+          const sesion = await response.json();
+          sesionActual = sesion;
+          window.nombreComensalActual = nombre;
+          document.getElementById('numeroMesa').textContent = mesaActual.numero;
+          document.getElementById('sesionInfoServicio').textContent = `✅ Sesión abierta por: ${nombre}`;
+          mostrarPanel('panelServicio');
+
+          if (ws && ws.isConnected()) {
+            console.log('🔌 Registrando cliente en WebSocket...');
+            ws.registrarCliente(mesaActual.mesa_id, sesionActual.id);
+          } else {
+            console.log('📡 WebSocket no disponible, usando polling');
+            iniciarPollingFallback();
+          }
+        }
+      } catch (error) {
+        alert('Error al abrir sesión');
+      }
+    }
+
+    async function incorporarseSesion() {
+      // ✅ NUEVO: Desconectar WebSocket de verificación
+      desconectarWebSocketVerificacion();
+      
+      const nombreIncorporado = document.getElementById('nombreComensalIncorporar').value.trim();
+
+      if (!nombreIncorporado) {
+        alert('Por favor ingresa tu nombre');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/sesiones/${mesaActual.sesion_activa.id}/incorporar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            nombre_comensal: nombreIncorporado 
+          })
+        });
+
+        if (response.ok) {
+          const sesion = await response.json();
+          sesionActual = sesion;
+          window.nombreComensalActual = nombreIncorporado;
+          document.getElementById('numeroMesa').textContent = mesaActual.numero;
+          document.getElementById('sesionInfoServicio').innerHTML = `✅ Te uniste a la mesa de: <strong>${sesion.nombre_comensal_principal}</strong>`;
+          mostrarPanel('panelServicio');
+
+          if (ws && ws.isConnected()) {
+            console.log('🔌 Registrando cliente en WebSocket...');
+            ws.registrarCliente(mesaActual.mesa_id, sesionActual.id);
+          } else {
+            console.log('📡 WebSocket no disponible, usando polling');
+            iniciarPollingFallback();
+          }
+        }
+      } catch (error) {
+        alert('Error al incorporarse');
+      }
+    }
+
+    async function crearAlerta(tipo) {
+      if (!mesaActual || !sesionActual) return;
       try {
         const response = await fetch(`${API_URL}/alertas`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             mesa_id: mesaActual.mesa_id,
+            sesion_id: sesionActual.id,
             tipo,
             prioridad: 'normal'
           })
         });
 
-        const alerta = await response.json();
-        mostrarMensaje(`✅ Solicitud enviada. El mozo llega en breve.`, 'success');
+        const msg = document.getElementById('estadoMensaje');
+
+        if (response.status === 429) {
+          const data = await response.json();
+          const tiempoRestante = data.tiempo_restante || 0;
+          const minutosRestantes = Math.floor(tiempoRestante / 60);
+          const segundosRestantes = tiempoRestante % 60;
+          const tiempoTexto = minutosRestantes > 0 
+            ? `${minutosRestantes}m ${segundosRestantes}s` 
+            : `${segundosRestantes}s`;
+
+          // ✅ MEJORADO: Mensaje más claro indicando que puede ver el estado arriba
+          msg.innerHTML = `<div class="warning">⚡ <strong>Solicitud ya enviada</strong><br><br>Un compañero de tu mesa ya llamó al mozo hace ${data.tiempo_transcurrido ? Math.floor(data.tiempo_transcurrido / 60) : 0}m.<br><br>Puedes ver el estado abajo ⬇️</div>`;
+
+          // ✅ NUEVO: Forzar actualización inmediata para mostrar la alerta existente
+          setTimeout(() => {
+            actualizarEstadoAlertasCliente();
+          }, 500);
+
+          setTimeout(() => { msg.innerHTML = ''; }, 5000);
+          return;
+        }
+
+        if (response.ok) {
+          msg.innerHTML = '<div class="success">✅ Solicitud enviada</div>';
+          setTimeout(() => { msg.innerHTML = ''; }, 3000);
+        } else {
+          msg.innerHTML = '<div class="error">❌ Error al enviar</div>';
+          setTimeout(() => { msg.innerHTML = ''; }, 3000);
+        }
       } catch (error) {
-        mostrarMensaje('❌ Error al enviar la solicitud', 'error');
+        const msg = document.getElementById('estadoMensaje');
+        msg.innerHTML = '<div class="error">❌ Error de conexión</div>';
+        setTimeout(() => { msg.innerHTML = ''; }, 3000);
       }
-    }
-
-    function mostrarMensaje(texto, tipo) {
-      const div = document.createElement('div');
-      div.className = tipo;
-      div.textContent = texto;
-      document.getElementById('estadoMensaje').innerHTML = '';
-      document.getElementById('estadoMensaje').appendChild(div);
-
-      setTimeout(() => {
-        div.remove();
-      }, 3000);
     }
 
     function mostrarEncuesta() {
@@ -433,16 +1033,18 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             mesa_id: mesaActual.mesa_id,
+            sesion_id: sesionActual.id,
             calificacion_atencion: calificaciones.atencion,
             calificacion_platos: calificaciones.platos,
             comentarios: document.getElementById('comentarios').value
           })
         });
 
-        mostrarMensaje('✅ ¡Gracias por tu feedback!', 'success');
+        const msg = document.getElementById('estadoMensaje');
+        msg.innerHTML = '<div class="success">✅ ¡Gracias por tu feedback!</div>';
         setTimeout(() => volverServicio(), 2000);
       } catch (error) {
-        mostrarMensaje('❌ Error al enviar encuesta', 'error');
+        alert('Error al enviar encuesta');
       }
     }
 
@@ -450,11 +1052,271 @@
       mostrarPanel('panelServicio');
     }
 
-    function salir() {
-      mesaActual = null;
-      document.getElementById('codigoMesa').value = '';
+    async function salir() {
+      if (!confirm('¿Estás seguro que deseas salir?')) {
+        return;
+      }
+
+      detenerPolling();
+      detenerContadorTiempoCliente();
+
+      if (ws) {
+        ws.disconnect();
+      }
+
+      if (!sesionActual) return;
+
+      const nombreActual = window.nombreComensalActual || '';
+
+      try {
+        const response = await fetch(`${API_URL}/sesiones/${sesionActual.id}/cerrar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            comensal_nombre: nombreActual 
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+
+          if (data.cambio_titular) {
+            const msg = document.getElementById('estadoMensaje');
+            msg.innerHTML = `<div class="warning">⚠️ ${data.notificacion}</div>`;
+
+            setTimeout(() => {
+              mesaActual = null;
+              sesionActual = null;
+              document.getElementById('codigoMesa').value = '';
+              document.getElementById('nombreComensal').value = '';
+              mostrarPanel('panelAcceso');
+            }, 3000);
+          } else if (data.cierre_completo) {
+            mesaActual = null;
+            sesionActual = null;
+            document.getElementById('codigoMesa').value = '';
+            document.getElementById('nombreComensal').value = '';
+            mostrarPanel('panelAcceso');
+          } else {
+            mesaActual = null;
+            sesionActual = null;
+            document.getElementById('codigoMesa').value = '';
+            document.getElementById('nombreComensal').value = '';
+            mostrarPanel('panelAcceso');
+          }
+        }
+      } catch (error) {
+        alert('Error al salir');
+      }
+    }
+
+    function volverAcceso() {
       mostrarPanel('panelAcceso');
+      document.getElementById('nombreComensal').value = '';
+    }
+
+    function mostrarEstadoAlerta(alerta) {
+      console.log('🎨 mostrarEstadoAlerta llamada con:', alerta);
+
+      // ✅ NUEVO: Animación suave al actualizar
+      const panelAnimacion = document.getElementById('estadoAlerta');
+      panelAnimacion.style.opacity = '0';
+      panelAnimacion.style.transform = 'translateY(-10px)';
+
+      setTimeout(() => {
+        panelAnimacion.style.transition = 'all 0.3s ease-out';
+        panelAnimacion.style.opacity = '1';
+        panelAnimacion.style.transform = 'translateY(0)';
+      }, 50);
+
+      // Guardar alerta actual
+      alertaClienteActual = alerta;
+
+      // Detener intervalo anterior
+      if (intervaloTiempoCliente) {
+        clearInterval(intervaloTiempoCliente);
+      }
+
+      // Renderizar alerta
+      renderizarEstadoAlerta(alerta);
+
+      // Iniciar contador de tiempo cada segundo
+      intervaloTiempoCliente = setInterval(() => {
+        if (alertaClienteActual) {
+          actualizarTiempoCliente();
+        }
+      }, 1000);
+    }
+
+    function renderizarEstadoAlerta(alerta) {
+      const ahora = new Date();
+      const creada = new Date(alerta.creada_en);
+      const diffSeg = Math.floor((ahora - creada) / 1000);
+      const minutos = Math.floor(diffSeg / 60);
+      const segundos = diffSeg % 60;
+      const tiempoTexto = minutos > 0 ? `Hace ${minutos}m ${segundos}s` : `Hace ${segundos}s`;
+
+      const cincoMinutos = 5 * 60;
+      const bannerDemora = document.getElementById('bannerDemora');
+
+      if (diffSeg >= cincoMinutos && alerta.estado !== 'atendida' && alerta.estado !== 'aceptada') {
+        bannerDemora.style.display = 'block';
+        bannerDemora.className = 'banner-demora';
+        bannerDemora.innerHTML = '<span class="banner-demora-icono">⚠️</span>Sabemos que estás esperando... ¡Ya casi llega tu mozo! Gracias por tu paciencia 🙏';
+      } else {
+        bannerDemora.style.display = 'none';
+      }
+
+      let nombreTipo;
+      if (alerta.tipo === 'modulo_listo' && alerta.modulo_nombre) {
+        nombreTipo = `${alerta.modulo_icono || '📦'} ${alerta.modulo_nombre}`;
+      } else {
+        const tiposTexto = {
+          'listo_ordenar': 'Listos para ordenar',
+          'consulta': 'Pedir carta',
+          'pedido_adicional': 'Pedido adicional',
+          'pedir_cuenta': 'Pedir cuenta',
+          'solicitud_especial': 'Llamar mozo',
+          'limpieza': 'Limpieza de mesa'
+        };
+        nombreTipo = tiposTexto[alerta.tipo] || alerta.tipo;
+      }
+
+      const panel = document.getElementById('estadoAlerta');
+      const badge = document.getElementById('estadoBadge');
+      const principal = document.getElementById('estadoPrincipal');
+      const secundario = document.getElementById('estadoSecundario');
+      const tiempo = document.getElementById('estadoTiempo');
+
+      panel.className = 'estado-alerta visible';
+
+      let colorBorde = '';
+      if (alerta.tipo === 'modulo_listo' && alerta.modulo_color) {
+        colorBorde = alerta.modulo_color;
+      }
+
+      switch(alerta.estado) {
+        case 'pendiente':
+        panel.classList.add('estado-pendiente');
+        if (colorBorde) panel.style.borderLeftColor = colorBorde;
+        badge.textContent = '⏳';
+        principal.textContent = `${nombreTipo}`;
+
+        // ✅ NUEVO: Mensaje personalizado según tiempo de espera
+        const nombreMozo = alerta.mozo_nombre || 'Un mozo';
+        let mensajePendiente;
+
+        if (minutos < 1) {
+          mensajePendiente = `👨‍🍳 ${nombreMozo} lo atenderá en breve`;
+        } else if (minutos < 3) {
+          mensajePendiente = `${nombreMozo} lo atenderá pronto<br><small style="opacity: 0.7; font-size: 13px;">Está terminando con otra mesa</small>`;
+        } else {
+          mensajePendiente = `${nombreMozo} terminará pronto y lo atenderá<br><small style="opacity: 0.7; font-size: 13px;">Gracias por su paciencia</small>`;
+        }
+
+        secundario.innerHTML = mensajePendiente;
+        tiempo.textContent = tiempoTexto;
+        break;
+      
+      case 'en_atencion':
+        panel.classList.add('estado-atencion');
+        if (colorBorde) panel.style.borderLeftColor = colorBorde;
+        badge.textContent = '👀';
+        principal.textContent = `${nombreTipo} - ¡Visto!`;
+        secundario.textContent = alerta.mozo_nombre ? `${alerta.mozo_nombre} vio tu solicitud` : 'Un mozo vio tu solicitud';
+        tiempo.textContent = tiempoTexto;
+        break;
+
+      case 'aceptada':
+        panel.classList.add('estado-aceptada');
+        if (colorBorde) panel.style.borderLeftColor = colorBorde;
+        badge.textContent = '✅';
+        principal.textContent = `¡Perfecto! ${nombreTipo}`;
+
+        if (alerta.tipo === 'modulo_listo') {
+          secundario.textContent = alerta.mozo_nombre ? `${alerta.mozo_nombre} va por tu pedido ahora mismo 🚀` : '¡Un mozo va por tu pedido! 🚀';
+        } else {
+          secundario.textContent = alerta.mozo_nombre ? `${alerta.mozo_nombre} ya va hacia tu mesa 🚀` : '¡Un mozo ya va hacia ti! 🚀';
+        }
+
+        tiempo.textContent = tiempoTexto;
+
+        // 🆕 NUEVO: Activar animación de celebración
+        panel.classList.add('celebrating');
+        setTimeout(() => {
+          panel.classList.remove('celebrating');
+        }, 1000);
+        break;
+
+        case 'atendida':
+          detenerContadorTiempoCliente();
+          panel.classList.remove('visible');
+          const bannerDemora2 = document.getElementById('bannerDemora');
+          if (bannerDemora2) {
+            bannerDemora2.style.display = 'none';
+          }
+          break;
+      }
+    }
+
+    function actualizarTiempoCliente() {
+      if (!alertaClienteActual) return;
+
+      const ahora = new Date();
+      const creada = new Date(alertaClienteActual.creada_en);
+      const diffSeg = Math.floor((ahora - creada) / 1000);
+      const minutos = Math.floor(diffSeg / 60);
+      const segundos = diffSeg % 60;
+      const tiempoTexto = minutos > 0 ? `Hace ${minutos}m ${segundos}s` : `Hace ${segundos}s`;
+
+      const tiempo = document.getElementById('estadoTiempo');
+      const secundario = document.getElementById('estadoSecundario');
+      const bannerDemora = document.getElementById('bannerDemora');
+
+      if (!tiempo) return;
+
+      // Actualizar texto del tiempo
+      tiempo.textContent = tiempoTexto;
+
+      // ✅ NUEVO: Actualizar mensaje dinámicamente según el tiempo (SOLO si está pendiente)
+      if (alertaClienteActual.estado === 'pendiente' && secundario) {
+        const nombreMozo = alertaClienteActual.mozo_nombre || 'Un mozo';
+        let mensajePendiente;
+
+        if (minutos < 1) {
+          mensajePendiente = `👨‍🍳 ${nombreMozo} lo atenderá en breve`;
+        } else if (minutos < 3) {
+          mensajePendiente = `${nombreMozo} lo atenderá pronto<br><small style="opacity: 0.7; font-size: 13px;">Está terminando con otra mesa</small>`;
+        } else {
+          mensajePendiente = `${nombreMozo} terminará pronto y lo atenderá<br><small style="opacity: 0.7; font-size: 13px;">Gracias por su paciencia</small>`;
+        }
+
+        secundario.innerHTML = mensajePendiente;
+      }
+
+      // Actualizar banner de demora (5+ minutos)
+      const cincoMinutos = 5 * 60;
+      if (diffSeg >= cincoMinutos && alertaClienteActual.estado !== 'atendida' && alertaClienteActual.estado !== 'aceptada') {
+        if (bannerDemora) {
+          bannerDemora.style.display = 'block';
+          bannerDemora.className = 'banner-demora';
+          bannerDemora.innerHTML = '<span class="banner-demora-icono">⚠️</span>Sabemos que estás esperando... ¡Ya casi llega tu mozo! Gracias por tu paciencia 🙏';
+        }
+      } else {
+        if (bannerDemora) {
+          bannerDemora.style.display = 'none';
+        }
+      }
+    }
+
+    function detenerContadorTiempoCliente() {
+      if (intervaloTiempoCliente) {
+        clearInterval(intervaloTiempoCliente);
+        intervaloTiempoCliente = null;
+      }
+      alertaClienteActual = null;
     }
   </script>
+
 </body>
 </html>

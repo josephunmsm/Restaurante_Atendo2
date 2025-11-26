@@ -4,386 +4,687 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Atendo - Mozo</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
 
+  <!-- NUEVO: WebSocket libraries -->
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script src="/atendo-ws.js"></script>
+  <!-- Archivos compartidos -->
+  <link rel="stylesheet" href="/public/css/atendo-common.css">
+
+  <style>       
+
+    /* Estilos específicos de Mozo */
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
-      padding-bottom: 60px;
-    }
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    }     
 
     header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       color: white;
-      padding: 20px;
+      padding: 24px;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+      position: relative;
+      z-index: 10;
     }
 
-    .header-title {
-      font-size: 24px;
+    header h1 {
+      font-size: 28px;
       font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .header-subtitle {
-      font-size: 13px;
-      opacity: 0.9;
-    }
-
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }  
+    
     .container {
       max-width: 600px;
       margin: 0 auto;
       padding: 20px;
+      position: relative;
+      z-index: 1;
     }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
 
     .login-panel {
-      background: white;
-      border-radius: 12px;
-      padding: 30px 20px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 40px 30px;
       text-align: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      border: 2px solid var(--border-glass);
+      animation: fadeIn 0.5s ease-out;
+    }    
 
     .login-panel h2 {
-      margin-bottom: 20px;
-      color: #333;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+      font-size: 24px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
 
     .mozo-buttons {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
     }
 
     .btn-mozo {
-      padding: 14px;
-      border: 2px solid #667eea;
-      background: white;
-      color: #667eea;
-      border-radius: 8px;
-      font-weight: 600;
+      padding: 16px 12px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(10px);
+      color: var(--text-primary);
+      border-radius: 16px;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.3s;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-size: 15px;
     }
 
     .btn-mozo:hover {
-      background: #667eea;
-      color: white;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.7);
       transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
     }
 
     .btn-mozo.active {
-      background: #667eea;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: white;
-    }
-
-    .alerta-activa {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
-      border-left: 6px solid #667eea;
-      animation: slideIn 0.3s ease-in-out;
-    }
-
-    @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .tipo-alerta {
-      display: inline-block;
-      background: #667eea;
-      color: white;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
-
-    .mesa-numero {
-      font-size: 36px;
-      color: #667eea;
-      font-weight: 700;
-      margin: 10px 0;
-    }
-
-    .detalles {
-      color: #666;
-      font-size: 13px;
-      margin: 10px 0;
-      line-height: 1.6;
-    }
-
-    .tiempo-transcurrido {
-      font-size: 14px;
-      color: #999;
-      margin: 15px 0;
-    }
-
-    .botones-accion {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 15px;
-    }
-
-    .btn-accion {
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      font-size: 14px;
-    }
-
-    .btn-aceptar {
-      background: #4caf50;
-      color: white;
-    }
-
-    .btn-aceptar:hover {
-      background: #45a049;
-      transform: translateY(-2px);
-    }
-
-    .btn-atendido {
-      background: #2196f3;
-      color: white;
-    }
-
-    .btn-atendido:hover {
-      background: #0b7dda;
-      transform: translateY(-2px);
-    }
-
-    .cola-contador {
-      background: #fff3cd;
-      border-left: 4px solid #ffc107;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      font-weight: 600;
-      color: #856404;
-    }
-
-    .sin-alertas {
-      background: white;
-      border-radius: 12px;
-      padding: 40px 20px;
-      text-align: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .sin-alertas-icon {
-      font-size: 48px;
-      margin-bottom: 15px;
-    }
-
-    .sin-alertas h3 {
-      color: #333;
-      margin-bottom: 8px;
-    }
-
-    .sin-alertas p {
-      color: #999;
-      font-size: 14px;
-    }
-
-    .panel {
-      display: none;
-    }
-
-    .panel.active {
-      display: block;
-    }
-
-    .header-mozo {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .estado-mozo {
-      font-size: 12px;
-      background: rgba(255, 255, 255, 0.2);
-      padding: 6px 12px;
-      border-radius: 20px;
-    }
-
-    button {
-      font-family: inherit;
-    }
-
-    input {
-      width: 100%;
-      padding: 12px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-size: 16px;
-      margin-bottom: 15px;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #667eea;
+      border-color: var(--primary);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.5);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
 
     .btn-login {
       width: 100%;
-      padding: 14px;
-      background: #667eea;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: white;
       border: none;
-      border-radius: 8px;
-      font-weight: 600;
+      border-radius: 16px;
+      font-weight: 700;
       cursor: pointer;
       font-size: 16px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+      position: relative;
+      overflow: hidden;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-login::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn-login:hover::before {
+      left: 100%;
     }
 
     .btn-login:hover {
-      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
     }
 
-    .error {
-      background: #f44336;
-      color: white;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      display: none;
+    .alerta-activa {
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      border-left: 6px solid var(--primary);
+      position: relative;
+      animation: slideIn 0.3s ease-out;
+      border: 2px solid var(--border-glass);
+      border-left-width: 6px;
+    }    
+
+    .alerta-otra-zona {
+      border-left-color: var(--warning);      
     }
 
-    .success {
-      background: #4caf50;
+    .alerta-urgente {
+      border-left-color: var(--warning);      
+    }
+
+    .alerta-critica {
+      border-left-color: var(--error);      
+      animation: pulse 1.5s infinite;
+    }
+    
+    .mesa-numero {
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 16px 0;
+      text-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    }
+
+    .mesa-zona {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    .botones-accion {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn-accion {
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-aceptar {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
       color: white;
+      box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+    }
+
+    .btn-aceptar:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(5, 150, 105, 0.5);
+    }
+
+    .btn-atendido {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-atendido:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
+    }
+
+    .btn-reasignar {
+      width: 100%;
       padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      display: none;
+      margin-top: 12px;
+      border: 2px solid var(--warning);
+      background: rgba(234, 88, 12, 0.1);
+      color: var(--warning-dark);
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-reasignar:hover {
+      background: var(--warning);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(234, 88, 12, 0.4);
+    }
+
+    .sin-alertas {
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 60px 40px;
+      text-align: center;
+      color: var(--text-secondary);
+      border: 2px solid var(--border-glass);
+    }
+
+    .sin-alertas h3 {
+      font-size: 32px;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .cola-contador {
+      background: linear-gradient(135deg, var(--info) 0%, #0891b2 100%);
+      color: white;
+      padding: 16px 24px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      font-weight: 700;
+      font-size: 16px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .tiempo-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .tiempo-normal {
+      background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+      color: white;
+    }
+
+    .tiempo-urgente {
+      background: linear-gradient(135deg, var(--warning) 0%, var(--warning-dark) 100%);
+      color: white;
+    }
+
+    .tiempo-critico {
+      background: linear-gradient(135deg, var(--error) 0%, var(--error-dark) 100%);
+      color: white;
+      animation: pulse 1s infinite;
+    }
+
+    .badge-urgente, .badge-critica {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .badge-urgente {
+      background: linear-gradient(135deg, var(--warning) 0%, var(--warning-dark) 100%);
+      color: white;
+    }
+
+    .badge-critica {
+      background: linear-gradient(135deg, var(--error) 0%, var(--error-dark) 100%);
+      color: white;
+    }
+
+    .badge-otra-zona {
+      display: inline-block;
+      padding: 8px 16px;
+      margin-bottom: 12px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--info) 0%, #0891b2 100%);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .mozo-info {
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      border: 2px solid var(--border-glass);
+    }
+
+    .mozo-info h2 {
+      color: var(--primary);
+      margin-bottom: 8px;
+      font-size: 28px;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+    }
+
+    .mozo-info-zona {
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .mozo-info-zona-none {
+      color: var(--text-secondary);
+      opacity: 0.6;
+      font-style: italic;
+    }
+
+    .mesas-asignadas {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .mesas-asignadas-titulo {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 700;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mesas-asignadas-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .mesa-asignada-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-cerrar-sesion {
+      width: 100%;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 15px;
+      margin-top: 20px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(107, 114, 128, 0.3);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-cerrar-sesion:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(107, 114, 128, 0.4);
     }
   </style>
 </head>
 <body>
+  <!-- NUEVO: Indicador de conexión -->
+  <div id="connectionStatus" class="connection-status disconnected">
+    <div class="connection-status-dot"></div>
+    <span id="connectionText">Desconectado</span>
+  </div>
+
   <header>
-    <div class="header-title">🚀 Atendo</div>
-    <div class="header-subtitle">Panel para mozos</div>
+    <h1>🍽️ Atendo - Mozo</h1>
   </header>
 
   <div class="container">
-    <!-- Panel: Login -->
+    <!-- Panel de Login -->
     <div id="panelLogin" class="panel active">
       <div class="login-panel">
-        <h2>Selecciona tu nombre</h2>
-
-        <div id="error" class="error"></div>
-        <div id="success" class="success"></div>
-
-        <div class="mozo-buttons">
-          <button class="btn-mozo" onclick="seleccionarMozo('mozo-1')">👨‍💼 Juan</button>
-          <button class="btn-mozo" onclick="seleccionarMozo('mozo-2')">👩‍💼 María</button>
-          <button class="btn-mozo" onclick="seleccionarMozo('mozo-3')">👨‍💼 Carlos</button>
-        </div>
-
-        <p style="color: #999; font-size: 13px;">o ingresa tu código</p>
-        <input type="text" id="codigoMozo" placeholder="Código de mozo (opcional)">
+        <h2>Selecciona tu perfil</h2>
+        <div class="mozo-buttons" id="mozoButtons"></div>
         <button class="btn-login" onclick="iniciarSesion()">Iniciar sesión</button>
       </div>
     </div>
 
-    <!-- Panel: Alertas -->
+    <!-- Panel de Alertas -->
     <div id="panelAlertas" class="panel">
-      <div class="header-mozo">
-        <div>
-          <div style="font-weight: 700; font-size: 16px;" id="nombreMozo">-</div>
-          <div class="estado-mozo" id="estadoMozo">Disponible</div>
+      <div class="mozo-info">
+        <h2 id="nombreMozo">-</h2>
+        <div id="zonaMozo" class="mozo-info-zona">-</div>
+        <div id="mesasAsignadas" class="mesas-asignadas" style="display: none;">
+          <div class="mesas-asignadas-titulo">📋 Mesas asignadas</div>
+          <div class="mesas-asignadas-lista" id="listaMesasAsignadas"></div>
         </div>
-        <button class="btn-mozo" onclick="cerrarSesion()">Salir</button>
+        <button class="btn-cerrar-sesion" onclick="cerrarSesion()">Cerrar sesión</button>
       </div>
 
-      <div id="colaPendiente" class="cola-contador"></div>
-
+      <div id="colaPendiente"></div>
       <div id="alertaActiva"></div>
       <div id="sinAlertas"></div>
-
-      <button class="btn-mozo" style="width: 100%; margin-top: 20px;" onclick="actualizarAlertas()">🔄 Actualizar</button>
     </div>
   </div>
 
   <script>
-    const API_URL = 'http://localhost:3000/api';
+    const API_URL = window.location.origin + '/api';
     let mozoSeleccionado = null;
-    let alertas = [];
-    let intervalo = null;
+    let mozoActual = null;
+    let zonasCache = {};
+    let mesasCache = {};
 
-    function mostrarPanel(panelId) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.getElementById(panelId).classList.add('active');
+    // NUEVO: Variables WebSocket
+    let ws = null;
+    let usandoWebSocket = true;
+    let pollingFallback = null;
+
+    // ===== SONIDO Y VIBRACIÓN =====
+    const audioAlerta = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1sbW1tfX2AgH9/f4GBgoKEhIWGh4iJiouLi4uMjI2Njo6Pj5CQkZKSk5OUlJWVlpaXl5eYmJmZmpqbm5ycnZ2enp+foKChoaKio6OkpKWlpqanp6ioqamqqqqrrKysra2urq+vsLCxsbKys7O0tLW1tra3t7i4ubm6urq7u7y8vb2+vr+/wMDBwcLCw8PExMXFxsbHx8jIycnKysvLzMzNzc7Oz8/Q0NHS0tPT1NTV1dbW19fY2NnZ2trb29zc3d3e3t/f4ODh4eLi4+Pk5OXl5ubn5+jo6enq6uvr7Ozt7e7u7+/w8PHx8vLz8/T09fX29vf3+Pj5+fr6+/v8/P39/v7//wAAAQECAgMDBAQFBQYGBwcICAkJCgoLCwwMDQ0ODg8PEBAREREREhISEhMTExMUFBQUFRUVFRYWFhYXFxcXGBgYGBkZGRkaGhoaGxsbGxwcHBwdHR0dHh4eHh8fHx8gICAhISEhISIiIiIjIyMjJCQkJCUlJSUmJiYmJycnJygoKCgpKSkpKioqKisrKyssLCwsLS0tLS4uLi4vLy8vMDAwMTExMTIyMjIzMzMzNDQ0NDU1NTU2NjY2Nzc3Nzg4ODg5OTk5Ojo6Ojs7Ozs8PDw8PT09PT4+Pj4/Pz8/QEBAQEFBQUFBQUJCQ0NDRENDRENERERERERFRUVERUZGR0dHR0hISEhJSUpKSkpLS0tLTExMTE1NTU1OTk5OT09PT1BQUFFRU1NTU1RUVFRVVVVVVlZWVldXV1dYWFhYWVlZWVpaWlpbW1tbXFxcXF1dXV1eXl5eX19fX2BgYGBhYWFhYmJiYmNjY2NkZGRkZWVlZWZmZmZnZ2dnaGhoaGlpaWlqampqa2tra2xsbGxtbW1tbm5ubm9vb29wcHBwcXFxcXJycnJzc3NzdHR0dHV1dXV2dnZ2d3d3d3h4eHh5eXl5enp6ent7e3t8fHx8fX19fX5+fn5/f39/gICAgIGBgYGCgoKCg4ODg4SEhISFhYWFhoaGhoeHh4eIiIiIiYmJiYqKioqLi4uLjIyMjI2NjY2Ojo6Oj4+Pj5CQkJCRkZGRkpKSkpOTk5OUlJSUlZWVlZaWlpaXl5eXmJiYmJmZmZmampqam5ubm5ycnJydnZ2dnp6enp+fn5+goKCgoaGhoaKioqKjo6OjpKSkpKWlpaWmpqamp6enp6ioqKipqamqqqqqqqqrq6ysrKytra6urq6vr7CwsLCxsbGxsrKzs7S0tLS1tba2t7e3t7i4ubm6uru7vLy8vL29vr6/v8DAwMDBwcLCw8PDw8TExcXGxsfHyMjIyMnJysrLy8zMzc3Nzc7Oz8/Q0NHR0tLS0tPT1NTV1dbW19fX19jY2dna2tvb3Nzc3N3d3t7f3+Dg4eHh4eLi4+Pk5OXl5ubn5+jo6Ojp6err7Ozt7e7u7u7v7/Dw8fHy8vPz9PT19fb29/f4+Pn5+vr7+/z8/f3+/v//');
+
+    function reproducirSonidoAlerta() {
+      audioAlerta.currentTime = 0;
+      audioAlerta.play().catch(e => console.log('No se pudo reproducir sonido:', e));
     }
 
-    function seleccionarMozo(mozo_id) {
-      mozoSeleccionado = mozo_id;
-      document.querySelectorAll('.btn-mozo').forEach(btn => btn.classList.remove('active'));
-      event.target.classList.add('active');
-    }
-
-    async function iniciarSesion() {
-      if (!mozoSeleccionado) {
-        mostrarError('Selecciona un mozo');
-        return;
+    function vibrarDispositivo() {
+      if ('vibrate' in navigator) {
+        navigator.vibrate([200, 100, 200, 100, 300]); // Patrón: vibra-pausa-vibra-pausa-vibra
       }
+    }
 
+    function notificarNuevaAlerta() {
+      reproducirSonidoAlerta();
+      vibrarDispositivo();
+    }
+
+    // Variables para actualización de tiempo
+    let alertaActualData = null;
+    let intervaloTiempo = null;
+
+    // NUEVO: Inicializar WebSocket
+    function inicializarWebSocket() {
       try {
-        const response = await fetch(`${API_URL}/mozos`);
-        const mozos = await response.json();
-        const mozo = mozos.find(m => m.id === mozoSeleccionado);
+        ws = new AtendoMozoWS(API_URL);
 
-        if (!mozo) {
-          mostrarError('Mozo no encontrado');
-          return;
-        }
+        ws.on('connected', () => {
+          console.log('✅ WebSocket conectado');
+          usandoWebSocket = true;
+          actualizarIndicadorConexion(true);
 
-        document.getElementById('nombreMozo').textContent = mozo.nombre;
-        mostrarPanel('panelAlertas');
+          if (mozoSeleccionado) {
+            console.log('🔌 Registrando mozo:', mozoSeleccionado);
+            ws.registrarMozo(mozoSeleccionado);
+          }
 
-        actualizarAlertas();
-        intervalo = setInterval(actualizarAlertas, 3000);
+          // ✅ CRÍTICO: Escuchar eventos ESPECÍFICOS (no usar onAny)
+
+          // Nueva alerta asignada
+          ws.on('nueva_alerta', (data) => {
+            console.log('🔔 Nueva alerta recibida:', data);
+            notificarNuevaAlerta(); // Sonido + vibración
+            cargarAlertasDesdeAPI();
+          });
+
+          // Alerta actualizada (cuando cambia estado)
+          ws.on('alerta_actualizada', (data) => {
+            console.log('🔄 Alerta actualizada:', data);
+            // Si la alerta pasó a estado activo, notificar
+            if (data.estado === 'en_atencion' || data.estado === 'pendiente') {
+              notificarNuevaAlerta(); // Sonido + vibración
+            }
+            cargarAlertasDesdeAPI();
+          });
+
+          // ✅ NUEVO: Escuchar lista completa de alertas actualizadas
+          ws.on('alertas_actualizadas', (alertas) => {
+            console.log('📋 Lista de alertas actualizada:', alertas);
+
+            // Si recibimos un array de alertas, procesarlas
+            if (Array.isArray(alertas)) {
+              const activa = alertas.find(a => a.estado === 'en_atencion' || a.estado === 'aceptada');
+              const enCola = alertas.filter(a => a.estado === 'pendiente').length;
+
+              // Actualizar contador de cola
+              if (enCola > 0) {
+                document.getElementById('colaPendiente').innerHTML = `
+                  <div class="cola-contador">📋 ${enCola} solicitud(es) en cola</div>
+                `;
+              } else {
+                document.getElementById('colaPendiente').innerHTML = '';
+              }
+
+              // Mostrar alerta activa
+              if (activa) {
+                mostrarAlertaActiva(activa);
+              } else {
+                detenerContadorTiempo();
+                document.getElementById('alertaActiva').innerHTML = '';
+                document.getElementById('sinAlertas').innerHTML = '<div class="sin-alertas"><h3>✨ Sin alertas</h3><p>Estás al día</p></div>';
+              }
+            } else {
+              // Si no es un array, recargar desde API
+              cargarAlertasDesdeAPI();
+            }
+          });
+
+          // Alerta cancelada
+          ws.on('alerta_cancelada', (data) => {
+            console.log('❌ Alerta cancelada:', data);
+            cargarAlertasDesdeAPI();
+          });
+
+          // Alerta reasignada
+          ws.on('alerta_reasignada', (data) => {
+            console.log('🔄 Alerta reasignada:', data);
+            cargarAlertasDesdeAPI();
+          });
+
+          // ✅ NUEVO: Mesas actualizadas (para actualizar mesas asignadas)
+          ws.on('mesas_actualizadas', async (data) => {
+            console.log('🪑 Mesas actualizadas:', data);
+
+            // Recargar info del mozo
+            const respMozo = await fetch(`${API_URL}/mozos`);
+            const mozos = await respMozo.json();
+            const mozo = mozos.find(m => m.id === mozoSeleccionado);
+
+            if (mozo) {
+              mozoActual = mozo;
+
+              const mesasAsignadasDiv = document.getElementById('mesasAsignadas');
+              const listaMesasDiv = document.getElementById('listaMesasAsignadas');
+
+              if (mozo.mesas_asignadas && mozo.mesas_asignadas.length > 0) {
+                mesasAsignadasDiv.style.display = 'block';
+
+                const mesasHTML = mozo.mesas_asignadas.map(mesa_id => {
+                  const mesa = mesasCache[mesa_id];
+                  if (mesa) {
+                    return `<span class="mesa-asignada-badge">Mesa ${mesa.numero}</span>`;
+                  }
+                  return '';
+                }).join('');
+
+                listaMesasDiv.innerHTML = mesasHTML || 'Sin mesas asignadas';
+              } else {
+                mesasAsignadasDiv.style.display = 'none';
+              }
+            }
+          });
+        });
+
+        ws.on('connection_failed', () => {
+          console.warn('⚠️ WebSocket falló');
+          usandoWebSocket = false;
+          actualizarIndicadorConexion(false);
+        });
+
+        ws.connect();
+
       } catch (error) {
-        mostrarError('Error al iniciar sesión');
+        console.error('❌ Error inicializando WebSocket:', error);
+        usandoWebSocket = false;
+        actualizarIndicadorConexion(false);
       }
     }
 
-    async function actualizarAlertas() {
+    // NUEVO: Actualizar indicador de conexión
+    function actualizarIndicadorConexion(conectado) {
+      const status = document.getElementById('connectionStatus');
+      const text = document.getElementById('connectionText');
+
+      if (conectado) {
+        status.className = 'connection-status connected';
+        text.textContent = 'Conectado';
+      } else {
+        status.className = 'connection-status disconnected';
+        text.textContent = 'Desconectado';
+      }
+    }
+
+    // NUEVO: Actualizar interfaz con alerta recibida
+    function actualizarInterfazConAlerta(alerta) {
+      if (!alerta || !alerta.id) return;
+
+      // Recargar desde API para tener datos completos y actualizados
+      cargarAlertasDesdeAPI();
+    }
+
+    // NUEVO: Cargar alertas desde API (más confiable para estado completo)
+    async function cargarAlertasDesdeAPI() {
       if (!mozoSeleccionado) return;
 
       try {
+        // Actualizar datos del mozo
+        const respMozo = await fetch(`${API_URL}/mozos`);
+        const mozos = await respMozo.json();
+        const mozo = mozos.find(m => m.id === mozoSeleccionado);
+
+        if (mozo) {
+          mozoActual = mozo;
+
+          const mesasAsignadasDiv = document.getElementById('mesasAsignadas');
+          const listaMesasDiv = document.getElementById('listaMesasAsignadas');
+
+          if (mozo.mesas_asignadas && mozo.mesas_asignadas.length > 0) {
+            mesasAsignadasDiv.style.display = 'block';
+
+            const mesasHTML = mozo.mesas_asignadas.map(mesa_id => {
+              const mesa = mesasCache[mesa_id];
+              if (mesa) {
+                return `<span class="mesa-asignada-badge">Mesa ${mesa.numero}</span>`;
+              }
+              return '';
+            }).join('');
+
+            listaMesasDiv.innerHTML = mesasHTML || 'Sin mesas asignadas';
+          } else {
+            mesasAsignadasDiv.style.display = 'none';
+          }
+        }
+
+        // Cargar alertas
         const response = await fetch(`${API_URL}/alertas?mozo_id=${mozoSeleccionado}`);
-        alertas = await response.json();
+        const alertas = await response.json();
+        const activa = alertas.find(a => a.estado === 'en_atencion' || a.estado === 'aceptada');
+        const enCola = alertas.filter(a => a.estado === 'pendiente').length;
 
-        const activa = alertas.find(a => a.estado === 'en_atencion');
-        const pendientes = alertas.filter(a => a.estado === 'pendiente');
-
-        // Actualizar cola
-        if (pendientes.length > 0) {
+        // Actualizar contador de cola
+        if (enCola > 0) {
           document.getElementById('colaPendiente').innerHTML = `
-            <strong>📋 ${pendientes.length} solicitud(es) en cola</strong>
+            <div class="cola-contador">📋 ${enCola} solicitud(es) en cola</div>
           `;
         } else {
           document.getElementById('colaPendiente').innerHTML = '';
@@ -392,32 +693,171 @@
         // Mostrar alerta activa
         if (activa) {
           mostrarAlertaActiva(activa);
-        } else if (pendientes.length === 0) {
-          document.getElementById('alertaActiva').innerHTML = '';
-          document.getElementById('sinAlertas').innerHTML = `
-            <div class="sin-alertas">
-              <div class="sin-alertas-icon">✨</div>
-              <h3>Sin alertas</h3>
-              <p>Estás al día. ¡Descansa un poco!</p>
-            </div>
-          `;
         } else {
+          detenerContadorTiempo();
           document.getElementById('alertaActiva').innerHTML = '';
-          document.getElementById('sinAlertas').innerHTML = '';
+          document.getElementById('sinAlertas').innerHTML = '<div class="sin-alertas"><h3>✨ Sin alertas</h3><p>Estás al día</p></div>';
         }
       } catch (error) {
-        mostrarError('Error al obtener alertas');
+        console.error('Error cargando alertas:', error);
+      }
+    }
+
+    async function cargarZonas() {
+      try {
+        const response = await fetch(`${API_URL}/zonas`);
+        const zonas = await response.json();
+        zonasCache = {};
+        zonas.forEach(zona => {
+          zonasCache[zona.id] = zona.nombre;
+        });
+      } catch (error) {
+        console.error('Error cargando zonas:', error);
+      }
+    }
+
+    async function cargarMesas() {
+      try {
+        const response = await fetch(`${API_URL}/mesas`);
+        const mesas = await response.json();
+        mesasCache = {};
+        mesas.forEach(mesa => {
+          mesasCache[mesa.id] = mesa;
+        });
+      } catch (error) {
+        console.error('Error cargando mesas:', error);
+      }
+    }
+
+    async function cargarMozos() {
+      try {
+        const response = await fetch(`${API_URL}/mozos`);
+        const mozos = await response.json();
+        const container = document.getElementById('mozoButtons');
+        container.innerHTML = mozos.map(mozo => 
+          `<button class="btn-mozo" onclick="seleccionarMozo('${mozo.id}')">${mozo.nombre}</button>`
+        ).join('');
+      } catch (error) {
+        console.error('Error:', error);
+      }
+    }
+
+    function seleccionarMozo(id) {
+      mozoSeleccionado = id;
+      document.querySelectorAll('.btn-mozo').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      // Desbloquear audio en móviles (requiere interacción del usuario)
+      audioAlerta.play().then(() => {
+        audioAlerta.pause();
+        audioAlerta.currentTime = 0;
+      }).catch(() => {});
+    }
+
+    function mostrarPanel(panelId) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+    }
+
+    async function iniciarSesion() {
+      if (!mozoSeleccionado) { alert('Selecciona un mozo'); return; }
+
+      try {
+        await cargarZonas();
+        await cargarMesas();
+
+        const response = await fetch(`${API_URL}/mozos`);
+        const mozos = await response.json();
+        const mozo = mozos.find(m => m.id === mozoSeleccionado);
+
+        if (!mozo) { alert('Mozo no encontrado'); return; }
+
+        mozoActual = mozo;
+
+        document.getElementById('nombreMozo').textContent = mozo.nombre;
+
+        const zonaElement = document.getElementById('zonaMozo');
+        if (mozo.zona_id && zonasCache[mozo.zona_id]) {
+          zonaElement.innerHTML = `📍 Zona: ${zonasCache[mozo.zona_id]}`;
+          zonaElement.classList.remove('mozo-info-zona-none');
+        } else {
+          zonaElement.innerHTML = '<span class="mozo-info-zona-none">Sin zona asignada</span>';
+          zonaElement.classList.add('mozo-info-zona-none');
+        }
+
+        const mesasAsignadasDiv = document.getElementById('mesasAsignadas');
+        const listaMesasDiv = document.getElementById('listaMesasAsignadas');
+
+        if (mozo.mesas_asignadas && mozo.mesas_asignadas.length > 0) {
+          mesasAsignadasDiv.style.display = 'block';
+
+          const mesasHTML = mozo.mesas_asignadas.map(mesa_id => {
+            const mesa = mesasCache[mesa_id];
+            if (mesa) {
+              return `<span class="mesa-asignada-badge">Mesa ${mesa.numero}</span>`;
+            }
+            return '';
+          }).join('');
+
+          listaMesasDiv.innerHTML = mesasHTML || 'Cargando mesas...';
+        } else {
+          mesasAsignadasDiv.style.display = 'none';
+        }
+
+        mostrarPanel('panelAlertas');
+
+        // NUEVO: Registrar en WebSocket
+        if (ws && ws.isConnected()) {
+          console.log('🔌 Registrando mozo en WebSocket');
+          ws.registrarMozo(mozoSeleccionado);
+        }
+
+        // Cargar alertas iniciales
+        cargarAlertasDesdeAPI();
+
+      } catch (error) {
+        alert('Error al iniciar sesión');
       }
     }
 
     function mostrarAlertaActiva(alerta) {
-      const tiposTexto = {
-        'listo_ordenar': '📝 Listos para ordenar',
-        'consulta': '❓ Consulta',
-        'pedido_adicional': '🍴 Pedido adicional',
-        'pedir_cuenta': '💳 Pedir cuenta',
-        'solicitud_especial': '⚠️ Llamada urgente'
-      };
+      // Guardar datos de la alerta actual
+      alertaActualData = alerta;
+
+      // Detener intervalo anterior si existe
+      if (intervaloTiempo) {
+        clearInterval(intervaloTiempo);
+      }
+
+      // Renderizar la alerta
+      renderizarAlerta(alerta);
+
+      // Iniciar actualización de tiempo cada segundo
+      intervaloTiempo = setInterval(() => {
+        if (alertaActualData) {
+          actualizarTiempoAlerta();
+        }
+      }, 1000);
+    }
+
+    function renderizarAlerta(alerta) {
+      let textoTipo;
+      let iconoTipo = '';
+
+      if (alerta.tipo === 'modulo_listo' && alerta.modulo_nombre) {
+        textoTipo = `${alerta.modulo_icono || '📦'} Recoger en ${alerta.modulo_nombre}`;
+        iconoTipo = alerta.modulo_icono || '📦';
+      } else {
+        const tiposTexto = {
+          'listo_ordenar': '📋 Listos para ordenar',
+          'consulta': '📖 Pedir la carta',
+          'pedido_adicional': '🍴 Pedido adicional',
+          'pedir_cuenta': '💳 Pedir la cuenta',
+          'solicitud_especial': '⚠️ Llamar al mozo',
+          'limpieza': '🧹 Limpieza de mesa'
+        };
+        textoTipo = tiposTexto[alerta.tipo] || alerta.tipo;
+      }
 
       const tiempo = new Date(alerta.creada_en);
       const ahora = new Date();
@@ -425,72 +865,209 @@
       const minutos = Math.floor(diff / 60);
       const segundos = diff % 60;
 
+      let claseUrgencia = '';
+      let badgeUrgencia = '';
+      let claseTiempo = 'tiempo-normal';
+      let mostrarReasignar = false;
+
+      if (diff >= 120) {
+        claseTiempo = 'tiempo-urgente';
+        claseUrgencia = 'alerta-urgente';
+        badgeUrgencia = '<span class="badge-urgente">⚠️ URGENTE</span>';
+
+        // ✅ NUEVO: Verificar límites antes de mostrar botón
+        const alertaYaReasignada = (alerta.reasignaciones || 0) >= 1;
+        const mozoSinReasignaciones = mozoActual && (mozoActual.reasignaciones_realizadas || 0) >= 2;
+
+        // Solo mostrar si la alerta está en atención y no se han excedido límites
+        mostrarReasignar = alerta.estado === 'en_atencion' && !alertaYaReasignada && !mozoSinReasignaciones;
+      }
+
+      if (diff >= 300) {
+        claseTiempo = 'tiempo-critico';
+        claseUrgencia = 'alerta-critica';
+        badgeUrgencia = '<span class="badge-critica">🚨 CRÍTICA</span>';
+      }
+
+      const mesa = mesasCache[alerta.mesa_id];
+      const mesaNumero = mesa ? mesa.numero : alerta.mesa_id.split('-')[1];
+      const mesaZonaId = mesa ? mesa.zona_id : null;
+      const mesaZonaNombre = mesaZonaId && zonasCache[mesaZonaId] ? zonasCache[mesaZonaId] : null;
+
+      const esOtraZona = mozoActual && mozoActual.zona_id && mesaZonaId && mozoActual.zona_id !== mesaZonaId;
+      const claseOtraZona = esOtraZona ? 'alerta-otra-zona' : '';
+      const badgeOtraZona = esOtraZona ? '<span class="badge-otra-zona">🔄 Ayuda inter-zona</span>' : '';
+
+      let colorBadge = '#667eea';
+      if (alerta.tipo === 'modulo_listo' && alerta.modulo_color) {
+        colorBadge = alerta.modulo_color;
+      }
+
       document.getElementById('sinAlertas').innerHTML = '';
       document.getElementById('alertaActiva').innerHTML = `
-        <div class="alerta-activa">
-          <span class="tipo-alerta">${tiposTexto[alerta.tipo] || alerta.tipo}</span>
-          <div class="mesa-numero">Mesa ${alerta.mesa_id.split('-')[1]}</div>
-          <div class="tiempo-transcurrido">
-            ⏱️ Hace ${minutos}m ${segundos}s
+        <div class="alerta-activa ${claseOtraZona} ${claseUrgencia}" id="alertaActivaCard">
+          ${badgeOtraZona}
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+            <span style="background: ${colorBadge}; color: white; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.3); box-shadow: 0 2px 8px rgba(0,0,0,0.2);">${textoTipo}</span>
+            <span id="badgeUrgencia">${badgeUrgencia}</span>
           </div>
+          <div style="margin-bottom: 10px;">
+            <span class="tiempo-badge ${claseTiempo}" id="tiempoBadge">⏱️ ${minutos}m ${segundos}s</span>
+          </div>
+          <div class="mesa-numero">Mesa ${mesaNumero}</div>
+          ${mesaZonaNombre ? `<div class="mesa-zona">📍 ${mesaZonaNombre}</div>` : ''}
           <div class="botones-accion">
-            <button class="btn-accion btn-aceptar" onclick="aceptarAlerta('${alerta.id}')">
-              ✅ Aceptar
-            </button>
-            <button class="btn-accion btn-atendido" onclick="marcarAtendido('${alerta.id}')">
-              ✓ Atendido
-            </button>
+            ${alerta.estado === 'en_atencion' ? `<button class="btn-accion btn-aceptar" onclick="aceptarAlerta('${alerta.id}')">✓ Aceptar</button>` : ''}
+            <button class="btn-accion btn-atendido" onclick="marcarAtendido('${alerta.id}')" ${alerta.estado === 'en_atencion' ? 'disabled' : ''} style="${alerta.estado === 'en_atencion' ? 'opacity: 0.5; cursor: not-allowed;' : ''}">✓ ${alerta.tipo === 'modulo_listo' ? 'Entregado' : 'Atendido'}</button>
           </div>
+          <div id="botonReasignar">${mostrarReasignar ? `<button class="btn-reasignar" onclick="reasignarAlerta('${alerta.id}')">🔄 Reasignar a otro mozo</button>` : ''}</div>
         </div>
       `;
     }
 
-    async function aceptarAlerta(alertaId) {
+    function actualizarTiempoAlerta() {
+      if (!alertaActualData) return;
+
+      const tiempo = new Date(alertaActualData.creada_en);
+      const ahora = new Date();
+      const diff = Math.floor((ahora - tiempo) / 1000);
+      const minutos = Math.floor(diff / 60);
+      const segundos = diff % 60;
+
+      const tiempoBadge = document.getElementById('tiempoBadge');
+      const badgeUrgencia = document.getElementById('badgeUrgencia');
+      const botonReasignar = document.getElementById('botonReasignar');
+      const alertaCard = document.getElementById('alertaActivaCard');
+
+      if (!tiempoBadge) return;
+
+      // Actualizar texto del tiempo
+      tiempoBadge.textContent = `⏱️ ${minutos}m ${segundos}s`;
+
+      // Actualizar clases según el tiempo transcurrido
+      if (diff >= 300) {
+        // Crítica (5+ minutos)
+        tiempoBadge.className = 'tiempo-badge tiempo-critico';
+        if (badgeUrgencia) badgeUrgencia.innerHTML = '<span class="badge-critica">🚨 CRÍTICA</span>';
+        if (alertaCard) {
+          alertaCard.classList.add('alerta-critica');
+          alertaCard.classList.remove('alerta-urgente');
+        }
+      } else if (diff >= 120) {
+        // Urgente (2+ minutos)
+        tiempoBadge.className = 'tiempo-badge tiempo-urgente';
+        if (badgeUrgencia) badgeUrgencia.innerHTML = '<span class="badge-urgente">⚠️ URGENTE</span>';
+        if (alertaCard) {
+          alertaCard.classList.add('alerta-urgente');
+          alertaCard.classList.remove('alerta-critica');
+        }
+
+        // Mostrar botón de reasignar si está en atención
+        if (alertaActualData.estado === 'en_atencion' && botonReasignar) {
+          botonReasignar.innerHTML = `<button class="btn-reasignar" onclick="reasignarAlerta('${alertaActualData.id}')">🔄 Reasignar a otro mozo</button>`;
+        }
+      } else {
+        // Normal
+        tiempoBadge.className = 'tiempo-badge tiempo-normal';
+        if (badgeUrgencia) badgeUrgencia.innerHTML = '';
+        if (alertaCard) {
+          alertaCard.classList.remove('alerta-urgente', 'alerta-critica');
+        }
+      }
+    }
+
+    function detenerContadorTiempo() {
+      if (intervaloTiempo) {
+        clearInterval(intervaloTiempo);
+        intervaloTiempo = null;
+      }
+      alertaActualData = null;
+    }
+
+    async function reasignarAlerta(alertaId) {
+      if (!confirm('¿Reasignar esta alerta a otro mozo?\n\nLa alerta se asignará al mozo con menos carga.\n\nSolo puedes reasignar 2 alertas en total.')) {
+        return;
+      }
+
       try {
-        await fetch(`${API_URL}/alertas/${alertaId}/aceptar`, {
+        const response = await fetch(`${API_URL}/alertas/${alertaId}/reasignar`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' }
         });
-        mostrarExito('✅ Alerta aceptada');
-        actualizarAlertas();
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // ✅ NUEVO: Mostrar reasignaciones restantes
+          const restantes = data.reasignaciones_restantes;
+          let mensaje = `✅ Alerta reasignada a ${data.nuevo_mozo}`;
+
+          if (restantes === 1) {
+            mensaje += '\n\n⚠️ Te queda 1 reasignación disponible';
+          } else if (restantes === 0) {
+            mensaje += '\n\n🚫 Has usado todas tus reasignaciones';
+          }
+
+          alert(mensaje);
+          cargarAlertasDesdeAPI();
+        } else {
+          const data = await response.json();
+          alert(`❌ ${data.error}\n\n${data.mensaje || ''}`);
+        }
       } catch (error) {
-        mostrarError('Error al aceptar');
+        alert('❌ Error al reasignar alerta');
+      }
+    }
+
+    async function aceptarAlerta(alertaId) {
+      try {
+        await fetch(`${API_URL}/alertas/${alertaId}/aceptar`, { 
+          method: 'PUT', 
+          headers: { 'Content-Type': 'application/json' } 
+        });
+        cargarAlertasDesdeAPI();
+      } catch (error) {
+        alert('Error');
       }
     }
 
     async function marcarAtendido(alertaId) {
       try {
-        await fetch(`${API_URL}/alertas/${alertaId}/atendido`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' }
+        await fetch(`${API_URL}/alertas/${alertaId}/atendido`, { 
+          method: 'PUT', 
+          headers: { 'Content-Type': 'application/json' } 
         });
-        mostrarExito('✓ Alerta marcada como atendida');
-        actualizarAlertas();
+        cargarAlertasDesdeAPI();
       } catch (error) {
-        mostrarError('Error al marcar atendido');
+        alert('Error');
       }
     }
 
     function cerrarSesion() {
-      clearInterval(intervalo);
+      if (!confirm('¿Deseas cerrar sesión?')) {
+        return;
+      }
+
+      // NUEVO: Desconectar WebSocket
+      if (ws) {
+        ws.disconnect();
+      }
+
+      // Detener contador de tiempo
+      detenerContadorTiempo();
+
       mozoSeleccionado = null;
+      mozoActual = null;
       mostrarPanel('panelLogin');
       document.querySelectorAll('.btn-mozo').forEach(btn => btn.classList.remove('active'));
+      cargarMozos();
     }
 
-    function mostrarError(mensaje) {
-      const div = document.getElementById('error');
-      div.textContent = mensaje;
-      div.style.display = 'block';
-      setTimeout(() => { div.style.display = 'none'; }, 3000);
-    }
-
-    function mostrarExito(mensaje) {
-      const div = document.getElementById('success');
-      div.textContent = mensaje;
-      div.style.display = 'block';
-      setTimeout(() => { div.style.display = 'none'; }, 3000);
-    }
+    // Inicializar al cargar
+    document.addEventListener('DOMContentLoaded', () => {
+      cargarMozos();
+      inicializarWebSocket();
+    });
   </script>
 </body>
 </html>
